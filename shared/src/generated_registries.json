@@ -1,0 +1,386 @@
+{
+  "platforms": [
+    { "id": "NETFLIX", "displayName": "Netflix", "tmdbProviderId": 8, "accentColor": "#E50914" },
+    { "id": "PRIME_VIDEO", "displayName": "Prime Video", "tmdbProviderId": 9, "accentColor": "#00A8E1" },
+    { "id": "DISNEY_PLUS", "displayName": "Disney+", "tmdbProviderId": 337, "accentColor": "#113CCF" },
+    { "id": "HBO_MAX", "displayName": "Max", "tmdbProviderId": 1899, "accentColor": "#002BE7" },
+    { "id": "APPLE_TV", "displayName": "Apple TV+", "tmdbProviderId": 350, "accentColor": "#A3AAAE" },
+    { "id": "HULU", "displayName": "Hulu", "tmdbProviderId": 15, "accentColor": "#1CE783" },
+    { "id": "PARAMOUNT_PLUS", "displayName": "Paramount+", "tmdbProviderId": 531, "accentColor": "#0064FF" },
+    { "id": "ANIME", "displayName": "Crunchyroll", "tmdbProviderId": 283, "accentColor": "#F47521" }
+  ],
+  "languages": [
+    { "id": "ALL", "displayName": "All Languages", "isoCode": "" },
+    { "id": "HINDI", "displayName": "Hindi", "isoCode": "hi" },
+    { "id": "ENGLISH", "displayName": "English", "isoCode": "en" },
+    { "id": "TAMIL", "displayName": "Tamil", "isoCode": "ta" },
+    { "id": "TELUGU", "displayName": "Telugu", "isoCode": "te" },
+    { "id": "JAPANESE", "displayName": "Japanese", "isoCode": "ja" },
+    { "id": "KOREAN", "displayName": "Korean", "isoCode": "ko" },
+    { "id": "MALAYALAM", "displayName": "Malayalam", "isoCode": "ml" },
+    { "id": "KANNADA", "displayName": "Kannada", "isoCode": "kn" },
+    { "id": "BENGALI", "displayName": "Bengali", "isoCode": "bn" },
+    { "id": "MARATHI", "displayName": "Marathi", "isoCode": "mr" },
+    { "id": "PUNJABI", "displayName": "Punjabi", "isoCode": "pa" },
+    { "id": "SPANISH", "displayName": "Spanish", "isoCode": "es" },
+    { "id": "FRENCH", "displayName": "French", "isoCode": "fr" },
+    { "id": "GERMAN", "displayName": "German", "isoCode": "de" },
+    { "id": "ITALIAN", "displayName": "Italian", "isoCode": "it" },
+    { "id": "PORTUGUESE", "displayName": "Portuguese", "isoCode": "pt" },
+    { "id": "RUSSIAN", "displayName": "Russian", "isoCode": "ru" },
+    { "id": "ARABIC", "displayName": "Arabic", "isoCode": "ar" },
+    { "id": "TURKISH", "displayName": "Turkish", "isoCode": "tr" },
+    { "id": "CHINESE", "displayName": "Chinese", "isoCode": "zh" }
+  ],
+  "countries": [
+    { "id": "INDIA", "displayName": "India", "code": "IN" },
+    { "id": "UNITED_STATES", "displayName": "United States", "code": "US" },
+    { "id": "UNITED_KINGDOM", "displayName": "United Kingdom", "code": "GB" },
+    { "id": "JAPAN", "displayName": "Japan", "code": "JP" },
+    { "id": "SOUTH_KOREA", "displayName": "South Korea", "code": "KR" },
+    { "id": "CANADA", "displayName": "Canada", "code": "CA" },
+    { "id": "AUSTRALIA", "displayName": "Australia", "code": "AU" },
+    { "id": "GERMANY", "displayName": "Germany", "code": "DE" },
+    { "id": "FRANCE", "displayName": "France", "code": "FR" },
+    { "id": "SPAIN", "displayName": "Spain", "code": "ES" },
+    { "id": "BRAZIL", "displayName": "Brazil", "code": "BR" },
+    { "id": "ALL", "displayName": "Global", "code": "" }
+  ],
+  "movieGenres": [
+    { "id": 28, "name": "Action" },
+    { "id": 12, "name": "Adventure" },
+    { "id": 16, "name": "Animation" },
+    { "id": 35, "name": "Comedy" },
+    { "id": 80, "name": "Crime" },
+    { "id": 99, "name": "Documentary" },
+    { "id": 18, "name": "Drama" },
+    { "id": 10751, "name": "Family" },
+    { "id": 14, "name": "Fantasy" },
+    { "id": 36, "name": "History" },
+    { "id": 27, "name": "Horror" },
+    { "id": 10402, "name": "Music" },
+    { "id": 9648, "name": "Mystery" },
+    { "id": 10749, "name": "Romance" },
+    { "id": 878, "name": "Sci-Fi" },
+    { "id": 53, "name": "Thriller" },
+    { "id": 10752, "name": "War" },
+    { "id": 37, "name": "Western" }
+  ],
+  "tvGenres": [
+    { "id": 10759, "name": "Action & Adventure" },
+    { "id": 16, "name": "Animation" },
+    { "id": 35, "name": "Comedy" },
+    { "id": 80, "name": "Crime" },
+    { "id": 99, "name": "Documentary" },
+    { "id": 18, "name": "Drama" },
+    { "id": 10751, "name": "Family" },
+    { "id": 10762, "name": "Kids" },
+    { "id": 9648, "name": "Mystery" },
+    { "id": 10764, "name": "Reality" },
+    { "id": 10765, "name": "Sci-Fi & Fantasy" },
+    { "id": 10768, "name": "War & Politics" },
+    { "id": 37, "name": "Western" }
+  ],
+  "animeGenres": [
+    { "id": 1, "name": "Action" },
+    { "id": 2, "name": "Adventure" },
+    { "id": 3, "name": "Comedy" },
+    { "id": 4, "name": "Drama" },
+    { "id": 5, "name": "Fantasy" },
+    { "id": 6, "name": "Horror" },
+    { "id": 7, "name": "Mecha" },
+    { "id": 8, "name": "Mystery" },
+    { "id": 9, "name": "Psychological" },
+    { "id": 10, "name": "Romance" },
+    { "id": 11, "name": "Sci-Fi" },
+    { "id": 12, "name": "Slice of Life" },
+    { "id": 13, "name": "Sports" },
+    { "id": 14, "name": "Supernatural" },
+    { "id": 15, "name": "Thriller" }
+  ],
+  "searchGenres": [
+    { "id": "action", "name": "Action", "movieGenreId": 28, "tvGenreId": 10759 },
+    { "id": "adventure", "name": "Adventure", "movieGenreId": 12, "tvGenreId": 10759 },
+    { "id": "animation", "name": "Animation", "movieGenreId": 16, "tvGenreId": 16 },
+    { "id": "comedy", "name": "Comedy", "movieGenreId": 35, "tvGenreId": 35 },
+    { "id": "crime", "name": "Crime", "movieGenreId": 80, "tvGenreId": 80 },
+    { "id": "documentary", "name": "Documentary", "movieGenreId": 99, "tvGenreId": 99 },
+    { "id": "drama", "name": "Drama", "movieGenreId": 18, "tvGenreId": 18 },
+    { "id": "family", "name": "Family", "movieGenreId": 10751, "tvGenreId": 10751 },
+    { "id": "fantasy", "name": "Fantasy", "movieGenreId": 14, "tvGenreId": 10765 },
+    { "id": "history", "name": "History", "movieGenreId": 36, "tvGenreId": null },
+    { "id": "horror", "name": "Horror", "movieGenreId": 27, "tvGenreId": null },
+    { "id": "music", "name": "Music", "movieGenreId": 10402, "tvGenreId": null },
+    { "id": "mystery", "name": "Mystery", "movieGenreId": 9648, "tvGenreId": 9648 },
+    { "id": "romance", "name": "Romance", "movieGenreId": 10749, "tvGenreId": null },
+    { "id": "scifi", "name": "Sci-Fi", "movieGenreId": 878, "tvGenreId": 10765 },
+    { "id": "thriller", "name": "Thriller", "movieGenreId": 53, "tvGenreId": null },
+    { "id": "war", "name": "War", "movieGenreId": 10752, "tvGenreId": 10768 },
+    { "id": "western", "name": "Western", "movieGenreId": 37, "tvGenreId": 37 },
+    { "id": "anime_isekai", "name": "Isekai", "movieGenreId": null, "tvGenreId": null, "isAnimeGenre": true, "animeGenreName": "Fantasy" },
+    { "id": "anime_mecha", "name": "Mecha", "movieGenreId": null, "tvGenreId": null, "isAnimeGenre": true, "animeGenreName": "Mecha" },
+    { "id": "anime_sol", "name": "Slice of Life", "movieGenreId": null, "tvGenreId": null, "isAnimeGenre": true, "animeGenreName": "Slice of Life" }
+  ],
+  "streamServers": [
+    {
+      "name": "VidLink",
+      "primaryDomain": "vidlink.pro",
+      "fallbackDomains": ["vidlink.pro"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/movie/{id}"
+    },
+    {
+      "name": "VidSrc SU",
+      "primaryDomain": "vidsrc.su",
+      "fallbackDomains": ["vidsrc.xyz", "vidsrc.to"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/embed/movie/{id}"
+    },
+    {
+      "name": "Vidy",
+      "primaryDomain": "vidy.st",
+      "fallbackDomains": ["vidsrc.cc"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/embed/movie/{id}"
+    },
+    {
+      "name": "Vivarium",
+      "primaryDomain": "vivarium.st",
+      "fallbackDomains": ["vivarium.st"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": true,
+      "template": "https://{domain}/embed/tmdb-movie-{id}"
+    },
+    {
+      "name": "VidSrc PM",
+      "primaryDomain": "vidsrc.pm",
+      "fallbackDomains": ["vidsrc.net"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/embed/movie/{id}"
+    },
+    {
+      "name": "SmashyStream",
+      "primaryDomain": "player.smashystream.com",
+      "fallbackDomains": ["embed.smashystream.com"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/movie/{id}"
+    },
+    {
+      "name": "2Embed",
+      "primaryDomain": "2embed.cc",
+      "fallbackDomains": ["2embed.skin"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/embed/{id}"
+    }
+  ],
+  "animeServers": [
+    {
+      "name": "AnimeEmbed",
+      "primaryDomain": "www.animeembed.com",
+      "fallbackDomains": ["www.animeembed.com"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": true,
+      "isDub": false,
+      "template": "https://{domain}/embed?mal={malId}&ep={ep}&type=sub&server=1"
+    },
+    {
+      "name": "Anixo Sora",
+      "primaryDomain": "anixo.buzz",
+      "fallbackDomains": ["anixo.buzz"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": true,
+      "isDub": false,
+      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=0&server=1"
+    },
+    {
+      "name": "Anixo Zexy",
+      "primaryDomain": "anixo.buzz",
+      "fallbackDomains": ["anixo.buzz"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": true,
+      "isDub": false,
+      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=0&server=2"
+    },
+    {
+      "name": "Anixo Poko",
+      "primaryDomain": "anixo.buzz",
+      "fallbackDomains": ["anixo.buzz"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": true,
+      "isDub": false,
+      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=0&server=3"
+    },
+    {
+      "name": "MegaPlay",
+      "primaryDomain": "megaplay.buzz",
+      "fallbackDomains": ["megaplay.buzz"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": true,
+      "isDub": false,
+      "template": "https://{domain}/stream/s-2/{malId}/sub"
+    },
+    {
+      "name": "AnimeEmbed (Dub)",
+      "primaryDomain": "www.animeembed.com",
+      "fallbackDomains": ["www.animeembed.com"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": false,
+      "isDub": true,
+      "template": "https://{domain}/embed?mal={malId}&ep={ep}&type=dub&server=1"
+    },
+    {
+      "name": "Anixo Sora (Dub)",
+      "primaryDomain": "anixo.buzz",
+      "fallbackDomains": ["anixo.buzz"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": false,
+      "isDub": true,
+      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=1&server=1"
+    },
+    {
+      "name": "Anixo Zexy (Dub)",
+      "primaryDomain": "anixo.buzz",
+      "fallbackDomains": ["anixo.buzz"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": false,
+      "isDub": true,
+      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=1&server=2"
+    },
+    {
+      "name": "Anixo Poko (Dub)",
+      "primaryDomain": "anixo.buzz",
+      "fallbackDomains": ["anixo.buzz"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": false,
+      "isDub": true,
+      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=1&server=3"
+    },
+    {
+      "name": "MegaPlay (Dub)",
+      "primaryDomain": "megaplay.buzz",
+      "fallbackDomains": ["megaplay.buzz"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": false,
+      "isDub": true,
+      "template": "https://{domain}/stream/s-2/{malId}/dub"
+    }
+  ],
+  "vivariumDefaultSources": [
+    { "name": "Alpha", "displayName": "Alpha", "speedHint": "Fastest CDN", "qualityHint": "1080p" },
+    { "name": "Bravo", "displayName": "Bravo", "speedHint": "Multi-Audio", "qualityHint": "1080p" },
+    { "name": "Charlie", "displayName": "Charlie", "speedHint": "Backup HD", "qualityHint": "1080p" },
+    { "name": "Delta", "displayName": "Delta", "speedHint": "Low Latency", "qualityHint": "720p+" },
+    { "name": "Echo", "displayName": "Echo", "speedHint": "Alternative", "qualityHint": "1080p" },
+    { "name": "Foxtrot", "displayName": "Foxtrot", "speedHint": "Fallback", "qualityHint": "720p" }
+  ],
+  "subtitleStylePresets": [
+    { "id": "CLASSIC", "label": "Classic", "cssColor": "#FFFFFF", "cssBg": "rgba(0,0,0,0.52)" },
+    { "id": "YELLOW", "label": "Yellow", "cssColor": "#FFEB3B", "cssBg": "transparent" },
+    { "id": "BOXED", "label": "Dark Box", "cssColor": "#FFFFFF", "cssBg": "rgba(10,15,24,0.85)" },
+    { "id": "HIGH_CONTRAST", "label": "Contrast", "cssColor": "#000000", "cssBg": "rgba(255,255,255,0.92)" }
+  ],
+  "videoEnhancePresets": [
+    {
+      "id": "OFF",
+      "title": "Off (Original)",
+      "description": "Original video frame (no shader passes)",
+      "badge": "OFF",
+      "defaultSharpnessPercent": 0,
+      "defaultGlowPercent": 0,
+      "defaultContrastPercent": 0,
+      "cssFilter": "none"
+    },
+    {
+      "id": "CRISP_HD",
+      "title": "Crisp HD",
+      "description": "CAS micro-contrast sharpening + subtle S-curve, mid-range friendly",
+      "badge": "CAS",
+      "defaultSharpnessPercent": 55,
+      "defaultGlowPercent": 0,
+      "defaultContrastPercent": 30,
+      "cssFilter": "contrast(1.12) saturate(1.06) brightness(1.01)"
+    },
+    {
+      "id": "FOUR_K_GLOW",
+      "title": "4K Glow",
+      "description": "Full CAS sharpening + highlight bloom + deep S-curve & vibrance",
+      "badge": "4K GLOW",
+      "defaultSharpnessPercent": 72,
+      "defaultGlowPercent": 58,
+      "defaultContrastPercent": 60,
+      "cssFilter": "contrast(1.18) saturate(1.20) brightness(1.03) drop-shadow(0 0 8px rgba(255,255,255,0.22))"
+    },
+    {
+      "id": "ANIME_ULTRA",
+      "title": "Anime / 3D Ultra",
+      "description": "Stronger edge clarity & conditional upscale pass + highlight glow",
+      "badge": "ULTRA",
+      "defaultSharpnessPercent": 88,
+      "defaultGlowPercent": 65,
+      "defaultContrastPercent": 72,
+      "cssFilter": "contrast(1.22) saturate(1.28) brightness(1.04) drop-shadow(0 0 10px rgba(255,255,255,0.26))"
+    }
+  ],
+  "audioEnhancePresets": [
+    {
+      "id": "OFF",
+      "title": "Studio Flat (Original)",
+      "description": "Standard master audio track without additional processing",
+      "badge": "ORIGINAL",
+      "gainVal": 1.0,
+      "eqFreqHz": 2100,
+      "eqGainDb": 0.0,
+      "eqType": "peaking",
+      "isOff": true
+    },
+    {
+      "id": "LOUDNESS_BOOST",
+      "title": "Loudness Booster (+8 dB)",
+      "description": "Boosts quiet dialogue and audio volume up to 200% without distortion",
+      "badge": "BOOST",
+      "gainVal": 1.65,
+      "eqFreqHz": 2100,
+      "eqGainDb": 3.5,
+      "eqType": "peaking",
+      "isOff": false
+    },
+    {
+      "id": "VOCAL_CLARITY",
+      "title": "Vocal & Dialogue Clarity",
+      "description": "Emphasizes speech frequencies (1kHz-3kHz) so voices are distinct",
+      "badge": "VOICE",
+      "gainVal": 1.30,
+      "eqFreqHz": 2400,
+      "eqGainDb": 4.5,
+      "eqType": "peaking",
+      "isOff": false
+    },
+    {
+      "id": "BASS_CINEMA",
+      "title": "Bass & Cinema Surround",
+      "description": "Enriches low-end bass and sound effects for punchy cinematic depth",
+      "badge": "BASS",
+      "gainVal": 1.35,
+      "eqFreqHz": 120,
+      "eqGainDb": 4.5,
+      "eqType": "lowshelf",
+      "isOff": false
+    }
+  ]
+}

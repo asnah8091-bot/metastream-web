@@ -1,0 +1,10 @@
+node_modules/
+dist/
+dev-dist/
+.vite/
+*.tsbuildinfo
+coverage/
+.env
+server/.env
+.DS_Store
+*.log

@@ -1,0 +1,63 @@
+import { useEffect } from 'react';
+import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { FloatingDock } from './components/FloatingDock';
+import { CalendarPage } from './pages/CalendarPage';
+import { CategoryBrowsePage } from './pages/CategoryBrowsePage';
+import { DiscoverPage } from './pages/DiscoverPage';
+import { MediaDetailPage } from './pages/MediaDetailPage';
+import { ProfilePage } from './pages/ProfilePage';
+import { SearchPage } from './pages/SearchPage';
+import { SettingsPage } from './pages/SettingsPage';
+import { WatchLaterPage } from './pages/WatchLaterPage';
+import { WatchPage } from './pages/WatchPage';
+import { initInstallPromptCapture, showLocalEpisodeNotification } from './services/installAndNotify';
+import { loadStoreState } from './state/store';
+
+function AppShell() {
+  const { pathname } = useLocation();
+  const isWatchRoute = pathname.startsWith('/watch/');
+
+  return (
+    <div className={`app-shell ${isWatchRoute ? 'app-shell-watch' : ''}`}>
+      <div key={pathname} className="tab-transition-stage">
+        <Routes>
+          <Route path="/" element={<DiscoverPage />} />
+          <Route path="/search" element={<SearchPage />} />
+          <Route path="/browse" element={<CategoryBrowsePage />} />
+          <Route path="/detail/:type/:id" element={<MediaDetailPage />} />
+          <Route path="/calendar" element={<CalendarPage />} />
+          <Route path="/watch-later" element={<WatchLaterPage />} />
+          <Route path="/profile" element={<ProfilePage />} />
+          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/watch/:type/:id" element={<WatchPage />} />
+        </Routes>
+      </div>
+      <FloatingDock />
+    </div>
+  );
+}
+
+export function App() {
+  useEffect(() => {
+    initInstallPromptCapture();
+    const todayIso = new Date().toISOString().slice(0, 10);
+    const dueReminders = loadStoreState().reminders.filter((r) => r.airDate && r.airDate.slice(0, 10) === todayIso);
+    if (dueReminders.length > 0) {
+      const first = dueReminders[0]!;
+      showLocalEpisodeNotification(
+        `${first.showTitle} releases today`,
+        dueReminders.length > 1
+          ? `${first.episodeName} and ${dueReminders.length - 1} more reminder(s) today`
+          : first.episodeName
+      );
+    }
+  }, []);
+
+  return (
+    <BrowserRouter>
+      <AppShell />
+    </BrowserRouter>
+  );
+}
+
+export default App;
