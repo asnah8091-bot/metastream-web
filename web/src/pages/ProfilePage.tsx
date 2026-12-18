@@ -513,6 +513,18 @@ export function ProfilePage() {
           </Link>
         </div>
       </section>
+
+      <div
+        style={{
+          textAlign: 'center',
+          fontSize: '0.74rem',
+          color: 'var(--text-muted)',
+          opacity: 0.72,
+          padding: '8px 0 6px'
+        }}
+      >
+        MetaStream {__APP_VERSION__}
+      </div>
     </main>
   );
 }

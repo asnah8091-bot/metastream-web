@@ -1,0 +1,27 @@
+# MetaStream Web Release History
+
+Check the bottom of **Profile** inside the live site (`MetaStream vX.Y.Z (<commit>)`) to see which version is currently running.
+
+## Releases (Newest First)
+
+| Version | Commit | Date (IST) | What Changed |
+| --- | --- | --- | --- |
+| `v1.0.1` | *(this commit)* | 2026-12-19 | Show live build version (`MetaStream vX.Y.Z (<commit>)`) at the bottom of Profile and add `RELEASES.md` rollback log. |
+| `v1.0.0` | `579403d` | 2026-12-19 | First live free Vercel production deploy (`api/index.mjs`, `vercel.json`). |
+| `pre-vercel` | `f02d4e9` | 2026-12-19 | Full Web UI/UX parity, fixed Back button, Search autofocus, KeepFast server, system volume + keyboard focus fix, legal pages, Dockerfile + `render.yaml`. |
+| `initial` | `90dd203` | 2026-12-16 | Initial MetaSerch monorepo (`shared`, `server`, `web`). |
+
+## How to Roll Back
+
+### Option 1: Instant Rollback on Vercel (~5 seconds)
+1. Open **Vercel Dashboard** -> **`metastream-web`** -> **`Deployments`**.
+2. Match the **Commit** hash from the table above (e.g. `579403d`).
+3. Click **`...`** -> **`Promote to Production`** (or **`Rollback`**).
+
+### Option 2: Permanent Git Undo
+```bash
+cd "/Applications/new/antigravity/metaSerch"
+git revert <BAD_COMMIT_HASH>
+git push origin main
+```
+Vercel automatically rebuilds and restores the previous working version.
