@@ -36,7 +36,7 @@ registerRoute(
       return fallbackIndexHandler(options);
     },
     {
-      denylist: [/^\/api\//, /^\/offline-stream\//, /^\/sw\.js$/, /^\/manifest\.webmanifest$/]
+      denylist: [/^\/api\//, /^\/offline-stream\//, /^\/sw\.js$/, /^\/manifest\.webmanifest$/, /^\/robots\.txt$/, /^\/sitemap\.xml$/, /^\/google[a-z0-9]+\.html$/i]
     }
   )
 );
