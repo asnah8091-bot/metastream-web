@@ -20,10 +20,25 @@ clientsClaim();
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST || []);
 
+const fallbackIndexHandler = createHandlerBoundToURL('/index.html');
+
 registerRoute(
-  new NavigationRoute(createHandlerBoundToURL('/index.html'), {
-    denylist: [/^\/api\//, /^\/offline-stream\//, /^\/sw\.js$/, /^\/manifest\.webmanifest$/]
-  })
+  new NavigationRoute(
+    async (options) => {
+      try {
+        const netRes = await fetch(options.request, { cache: 'no-store' });
+        if (netRes && netRes.ok) {
+          return netRes;
+        }
+      } catch {
+        // Offline fallback to precached SPA shell
+      }
+      return fallbackIndexHandler(options);
+    },
+    {
+      denylist: [/^\/api\//, /^\/offline-stream\//, /^\/sw\.js$/, /^\/manifest\.webmanifest$/]
+    }
+  )
 );
 
 registerRoute(

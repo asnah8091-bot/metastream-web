@@ -37,7 +37,12 @@ const DOCK_LINKS = [
 function isDockItemActive(pathname: string, to: string): boolean {
   if (to === '/') return pathname === '/';
   if (to === '/profile') {
-    return pathname.startsWith('/profile') || pathname.startsWith('/settings') || pathname.startsWith('/watch-later');
+    return (
+      pathname.startsWith('/profile') ||
+      pathname.startsWith('/settings') ||
+      pathname.startsWith('/watch-later') ||
+      pathname.startsWith('/legal')
+    );
   }
   return pathname.startsWith(to);
 }

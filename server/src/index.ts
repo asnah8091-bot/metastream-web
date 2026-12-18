@@ -142,7 +142,8 @@ export function createApp(): Express {
   return app;
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+const entryScript = process.env.pm_exec_path || process.argv[1];
+if (!process.env.VITEST && entryScript && import.meta.url === pathToFileURL(path.resolve(entryScript)).href) {
   const app = createApp();
   const port = Number(process.env.PORT ?? 8787);
   const rawHost = process.env.HOST?.trim();

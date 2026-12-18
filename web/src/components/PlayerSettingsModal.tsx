@@ -3,7 +3,7 @@ import {
   AUDIO_ENHANCE_PRESETS,
   SUBTITLE_STYLE_PRESETS,
   VIDEO_ENHANCE_PRESETS,
-  VIVARIUM_DEFAULT_SOURCES,
+  getServerCapabilityTag,
   type AudioEnhancePresetId,
   type SubtitleTrack,
   type VideoEnhancePresetId
@@ -116,6 +116,11 @@ export function PlayerSettingsModal({
   const activeVideoPreset = VIDEO_ENHANCE_PRESETS.find((v) => v.id === activeEnhanceMode) ?? VIDEO_ENHANCE_PRESETS[0]!;
   const visibleServers = servers.filter((srv) => !isAnime || Boolean(srv.isDub) === isDub);
   const currentAudioBadge = AUDIO_ENHANCE_PRESETS.find((a) => a.id === prefs.audioEnhanceMode)?.badge;
+  const showSidebar = playbackMode !== 'embed';
+  const activeServerObj = servers.find((s) => s.name === activeServerName);
+  const isVivariumActive =
+    activeServerName.toLowerCase().includes('vivarium') ||
+    Boolean(activeServerObj?.primaryDomain.toLowerCase().includes('vivarium.st'));
 
   return (
     <div className="player-drawer-backdrop" role="dialog" aria-modal="true" aria-label="Playback Settings" onClick={onClose}>
@@ -126,9 +131,11 @@ export function PlayerSettingsModal({
               <circle cx="12" cy="12" r="3" />
               <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68V4a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z" />
             </svg>
-            <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800 }}>Playback Settings</h2>
+            <h2 style={{ margin: 0, fontSize: '1.08rem', fontWeight: 800 }}>
+              {showSidebar ? 'Playback Settings' : 'Stream Sources'}
+            </h2>
           </div>
-          <button className="circle-icon-btn" onClick={onClose} aria-label="Done">
+          <button className="circle-icon-btn" style={{ width: 42, height: 42 }} onClick={onClose} aria-label="Close Settings">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
@@ -136,97 +143,103 @@ export function PlayerSettingsModal({
           </button>
         </div>
 
-        <div className="player-drawer-body">
-          <aside className="player-drawer-tabs">
-            <button className={`player-drawer-tab ${tab === 'SOURCES' ? 'active' : ''}`} onClick={() => setTab('SOURCES')}>
-              <span>Sources</span>
-              <span className="badge badge-upcoming" style={{ fontSize: '0.68rem' }}>{visibleServers.length}</span>
-            </button>
-            {playbackMode !== 'embed' && (
-              <>
-                <button className={`player-drawer-tab ${tab === 'QUALITY' ? 'active' : ''}`} onClick={() => setTab('QUALITY')}>
-                  <span>Quality</span>
-                  <span className="badge badge-rating" style={{ fontSize: '0.66rem' }}>
-                    {activeEnhanceMode === 'OFF' ? 'Auto' : activeVideoPreset.badge}
-                  </span>
-                </button>
-                <button className={`player-drawer-tab ${tab === 'AUDIO' ? 'active' : ''}`} onClick={() => setTab('AUDIO')}>
-                  <span>Audio</span>
-                  <span className="badge badge-rating" style={{ fontSize: '0.66rem' }}>
-                    {prefs.audioEnhanceMode !== 'OFF' ? currentAudioBadge : Math.max(1, audioTracks.length)}
-                  </span>
-                </button>
-                <button className={`player-drawer-tab ${tab === 'SUBTITLES' ? 'active' : ''}`} onClick={() => setTab('SUBTITLES')}>
-                  <span>Subtitles</span>
-                  <span className="badge badge-rating" style={{ fontSize: '0.66rem' }}>{subtitles.length}</span>
-                </button>
-              </>
-            )}
-          </aside>
+        <div className={`player-drawer-body ${showSidebar ? '' : 'player-drawer-body-single'}`.trim()}>
+          {showSidebar && (
+            <aside className="player-drawer-tabs">
+              <button className={`player-drawer-tab ${tab === 'SOURCES' ? 'active' : ''}`} onClick={() => setTab('SOURCES')}>
+                <span>Sources</span>
+                <span className="badge badge-upcoming" style={{ fontSize: '0.68rem' }}>{visibleServers.length}</span>
+              </button>
+              <button className={`player-drawer-tab ${tab === 'QUALITY' ? 'active' : ''}`} onClick={() => setTab('QUALITY')}>
+                <span>Quality</span>
+                <span className="badge badge-rating" style={{ fontSize: '0.66rem' }}>
+                  {activeEnhanceMode === 'OFF' ? 'Auto' : activeVideoPreset.badge}
+                </span>
+              </button>
+              <button className={`player-drawer-tab ${tab === 'AUDIO' ? 'active' : ''}`} onClick={() => setTab('AUDIO')}>
+                <span>Audio</span>
+                <span className="badge badge-rating" style={{ fontSize: '0.66rem' }}>
+                  {prefs.audioEnhanceMode !== 'OFF' ? currentAudioBadge : Math.max(1, audioTracks.length)}
+                </span>
+              </button>
+              <button className={`player-drawer-tab ${tab === 'SUBTITLES' ? 'active' : ''}`} onClick={() => setTab('SUBTITLES')}>
+                <span>Subtitles</span>
+                <span className="badge badge-rating" style={{ fontSize: '0.66rem' }}>{subtitles.length}</span>
+              </button>
+            </aside>
+          )}
 
           <div style={{ padding: 16, overflowY: 'auto' }}>
             {tab === 'SOURCES' && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div>
-                  <h3 style={{ margin: '0 0 2px', fontSize: '1rem' }}>Stream Sources</h3>
+                  <h3 style={{ margin: '0 0 2px', fontSize: '1rem' }}>
+                    {showSidebar ? 'Stream Sources' : 'Choose Streaming Server'}
+                  </h3>
                   <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
-                    Fastest auto-routing and manual server list ({playbackMode === 'direct' ? 'Direct Active' : 'Embed Active'})
+                    {userPinnedServer
+                      ? `Pinned manually to ${activeServerName} (${playbackMode === 'direct' ? 'Direct' : 'Embed'})`
+                      : `Auto-routing enabled (${activeServerName || 'Fastest'})`}
                   </div>
                 </div>
 
                 {isAnime && (
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    <button className={`pill-btn ${!isDub ? 'active' : ''}`} onClick={() => onToggleDub(false)}>
+                    <button className={`pill-btn ${!isDub ? 'active' : ''}`} style={{ minHeight: 40 }} onClick={() => onToggleDub(false)}>
                       Subtitled (Japanese)
                     </button>
-                    <button className={`pill-btn ${isDub ? 'active' : ''}`} onClick={() => onToggleDub(true)}>
+                    <button className={`pill-btn ${isDub ? 'active' : ''}`} style={{ minHeight: 40 }} onClick={() => onToggleDub(true)}>
                       Dubbed (English)
                     </button>
                   </div>
                 )}
 
                 <button
-                  className="surface-card"
+                  className={`surface-card drawer-option-card ${!userPinnedServer ? 'is-selected' : ''}`}
                   onClick={() => onSelectServer('', false)}
-                  style={{
-                    padding: 12,
-                    textAlign: 'left',
-                    borderColor: !userPinnedServer ? 'var(--accent-cyan)' : 'var(--stroke-subtle)',
-                    background: !userPinnedServer ? 'rgba(25,198,230,0.08)' : '#0f192d'
-                  }}
+                  style={{ padding: 12, textAlign: 'left' }}
                 >
-                  <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>Auto (Fastest)</div>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 2 }}>
-                    Active: {activeServerName || 'Auto'}
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+                    <span style={{ fontWeight: 700, fontSize: '0.94rem', color: !userPinnedServer ? 'var(--accent-cyan)' : 'var(--text-primary)' }}>
+                      Auto (Fastest)
+                    </span>
+                    {!userPinnedServer && <ActiveCheckIcon />}
                   </div>
-                  <span className="badge badge-upcoming" style={{ marginTop: 6 }}>RECOMMENDED</span>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', marginTop: 3 }}>
+                    {!userPinnedServer
+                      ? `Routing automatically • Current: ${activeServerName || 'Auto'}`
+                      : 'Switch back to automatic fastest server selection'}
+                  </div>
+                  <span className="badge badge-upcoming" style={{ marginTop: 7 }}>RECOMMENDED</span>
                 </button>
 
                 <div>
                   <div style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.07em', marginBottom: 8 }}>
-                    SERVERS
+                    SERVERS ({visibleServers.length})
                   </div>
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(128px, 1fr))', gap: 8 }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 8 }}>
                     {visibleServers.map((srv) => {
-                      const active = activeServerName === srv.name;
+                      const isCurrentHost = activeServerName === srv.name;
+                      const isManualSelected = userPinnedServer && isCurrentHost;
+                      const isAutoCurrent = !userPinnedServer && isCurrentHost;
+                      const capTag = getServerCapabilityTag(srv.name, srv.primaryDomain, isAnime);
                       return (
                         <button
                           key={srv.name}
-                          className="surface-card"
-                          style={{
-                            padding: 10,
-                            textAlign: 'left',
-                            borderColor: active ? 'var(--accent-cyan)' : 'var(--stroke-subtle)',
-                            background: active ? 'rgba(25,198,230,0.1)' : '#0f192d'
-                          }}
+                          className={`surface-card drawer-option-card ${isManualSelected ? 'is-selected' : isAutoCurrent ? 'is-auto-current' : ''}`}
+                          style={{ padding: '11px 12px', textAlign: 'left', minHeight: 62 }}
                           onClick={() => onSelectServer(srv.name, srv.requiresInWebViewPlayback)}
                         >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 700, fontSize: '0.86rem' }}>
-                            <span style={{ color: active ? 'var(--accent-cyan)' : 'var(--text-primary)' }}>{srv.name}</span>
-                            {active && <ActiveCheckIcon />}
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, fontWeight: 700, fontSize: '0.88rem' }}>
+                            <span style={{ color: isManualSelected || isAutoCurrent ? 'var(--accent-cyan)' : 'var(--text-primary)' }}>{srv.name}</span>
+                            {isManualSelected ? (
+                              <ActiveCheckIcon />
+                            ) : isAutoCurrent ? (
+                              <span style={{ fontSize: '0.62rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.04em' }}>AUTO</span>
+                            ) : null}
                           </div>
                           <span className="badge badge-upcoming" style={{ marginTop: 6 }}>
-                            {srv.requiresInWebViewPlayback ? 'WEB EMBED' : 'EMBED'}
+                            {capTag}
                           </span>
                         </button>
                       );
@@ -234,23 +247,23 @@ export function PlayerSettingsModal({
                   </div>
                 </div>
 
-                {servers.some((s) => s.primaryDomain.includes('vivarium.st')) && (
-                  <div>
-                    <div style={{ fontSize: '0.74rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.07em', marginBottom: 8 }}>
-                      VIVARIUM SERVERS
-                    </div>
-                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                      {VIVARIUM_DEFAULT_SOURCES.map((node) => (
-                        <button
-                          key={node.name}
-                          className="pill-btn"
-                          style={{ fontSize: '0.75rem' }}
-                          onClick={() => onSelectServer('Vivarium', true)}
-                        >
-                          {node.displayName} ({node.qualityHint})
-                        </button>
-                      ))}
-                    </div>
+                {['vivarium', 'keepfast', 'vidsrc', 'vidy'].some((k) => activeServerName.toLowerCase().includes(k)) && (
+                  <div
+                    className="surface-card"
+                    style={{
+                      padding: '10px 12px',
+                      fontSize: '0.78rem',
+                      color: 'var(--text-muted)',
+                      lineHeight: 1.45,
+                      borderColor: 'rgba(25, 198, 230, 0.24)'
+                    }}
+                  >
+                    <strong style={{ color: 'var(--accent-cyan)', fontSize: '0.74rem', letterSpacing: '0.05em', display: 'block', marginBottom: 4 }}>
+                      MULTI-HOST INTERNAL SERVERS
+                    </strong>
+                    <span>
+                      Some players like {activeServerName} carry extra sub-servers inside their player frame (for example KeepFast&apos;s &ldquo;Select a server&rdquo; pill or Vivarium&apos;s source icon inside the video controls).
+                    </span>
                   </div>
                 )}
               </div>
@@ -343,9 +356,17 @@ export function PlayerSettingsModal({
                   </div>
                 </div>
 
-                <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <label className="setting-toggle-row">
                   <span style={{ fontSize: '0.84rem' }}>Auto Crisp HD when stream &le; 720p</span>
-                  <input type="checkbox" checked={prefs.autoCrispOnLowQuality} onChange={(e) => updatePreferences({ autoCrispOnLowQuality: e.target.checked })} />
+                  <span className="toggle-switch">
+                    <input
+                      type="checkbox"
+                      className="toggle-input"
+                      checked={prefs.autoCrispOnLowQuality}
+                      onChange={(e) => updatePreferences({ autoCrispOnLowQuality: e.target.checked })}
+                    />
+                    <span className="toggle-track" aria-hidden="true" />
+                  </span>
                 </label>
               </div>
             )}

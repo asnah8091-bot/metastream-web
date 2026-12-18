@@ -116,4 +116,36 @@ describe('web local store and backup portability', () => {
     expect(next.watchHistory).toHaveLength(1);
     expect(next.watchHistory[0]?.episodeNumber).toBe(2);
   });
+
+  it('deduplicates anime watch history when tmdbId and aniListId mix across episodes', () => {
+    upsertWatchHistory({
+      mediaId: 95479,
+      tmdbId: 95479,
+      mediaType: 'TV',
+      title: 'JUJUTSU KAISEN',
+      posterUrl: '',
+      backdropUrl: '',
+      seasonNumber: 2,
+      episodeNumber: 1,
+      positionMs: 1000,
+      durationMs: 100_000,
+      updatedAt: 1000
+    });
+    const next = upsertWatchHistory({
+      mediaId: 145064,
+      tmdbId: 95479,
+      aniListId: 145064,
+      mediaType: 'ANIME',
+      title: 'JUJUTSU KAISEN',
+      posterUrl: '',
+      backdropUrl: '',
+      seasonNumber: 2,
+      episodeNumber: 3,
+      positionMs: 2000,
+      durationMs: 100_000,
+      updatedAt: 2000
+    });
+    expect(next.watchHistory).toHaveLength(1);
+    expect(next.watchHistory[0]?.episodeNumber).toBe(3);
+  });
 });

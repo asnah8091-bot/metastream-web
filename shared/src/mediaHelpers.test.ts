@@ -4,11 +4,20 @@ import {
   getQualityBadge,
   classifyResolutionTier,
   getTorrentQualityLabel,
+  isUpcomingMedia,
+  isOngoingSeriesItem,
+  isRecentlyAddedItem,
+  formatReleaseDisplayDate,
   srtToWebVtt,
   projectWeekdayIntoWindow,
   buildCalendarRows,
-  hasEmoji
+  hasEmoji,
+  parseCommaSeparatedYears,
+  mergeMultiYearResults,
+  getServerCapabilityTag,
+  dedupeWatchHistoryEntries
 } from './mediaHelpers.js';
+import { LEGAL_LAST_UPDATED, LEGAL_SECTIONS, normalizeLegalTab } from './legal.js';
 import {
   TOKENS,
   STREAMING_PLATFORMS,
@@ -87,5 +96,72 @@ describe('shared registries and media helpers parity', () => {
     expect(rows.length).toBe(2);
     expect(rows[0]?.kind).toBe('header');
     expect(rows[1]?.kind).toBe('entry');
+  });
+
+  it('parses and merges multi-year results matching Android sort modes', () => {
+    expect(parseCommaSeparatedYears('2024', '2026,2024,2025,bad,2025')).toEqual([2026, 2025, 2024]);
+    const list2026 = [
+      { id: 1, tmdbId: 1, title: 'A26', mediaType: 'MOVIE' as const, voteAverage: 7.2, releaseDate: '2026-03-01' },
+      { id: 2, tmdbId: 2, title: 'B26', mediaType: 'MOVIE' as const, voteAverage: 9.0, releaseDate: '2026-01-10' }
+    ];
+    const list2024 = [
+      { id: 1, tmdbId: 1, title: 'A26 dup', mediaType: 'MOVIE' as const, voteAverage: 7.2, releaseDate: '2026-03-01' },
+      { id: 3, tmdbId: 3, title: 'C24', mediaType: 'MOVIE' as const, voteAverage: 8.5, releaseDate: '2024-08-15' }
+    ];
+    expect(mergeMultiYearResults([list2026, list2024], 'POPULAR').map((m) => m.tmdbId)).toEqual([1, 2, 3]);
+    expect(mergeMultiYearResults([list2026, list2024], 'TOP_RATED').map((m) => m.tmdbId)).toEqual([2, 3, 1]);
+    expect(mergeMultiYearResults([list2026, list2024], 'LATEST').map((m) => m.tmdbId)).toEqual([1, 2, 3]);
+  });
+
+  it('exposes complete zero-emoji combined legal sections matching Android', () => {
+    expect(LEGAL_LAST_UPDATED).toBe('2026-12-17');
+    expect(LEGAL_SECTIONS).toHaveLength(5);
+    expect(normalizeLegalTab('DMCA')).toBe('dmca');
+    expect(normalizeLegalTab('unknown')).toBe('all');
+    for (const sec of LEGAL_SECTIONS) {
+      expect(hasEmoji(sec.title)).toBe(false);
+      expect(hasEmoji(sec.summary)).toBe(false);
+      expect(sec.bullets.every((b) => !hasEmoji(b))).toBe(true);
+    }
+  });
+
+  it('computes upcoming, ongoing, and recently added badges identically to Android', () => {
+    const refMs = Date.parse('2026-12-17T12:00:00Z');
+    expect(isUpcomingMedia({ releaseDate: '2026-12-25' }, refMs)).toBe(true);
+    expect(isUpcomingMedia({ releaseDate: '2026-12-17' }, refMs)).toBe(false);
+    expect(formatReleaseDisplayDate('2026-12-25')).toBe('Dec 25, 2026');
+
+    expect(isRecentlyAddedItem({ mediaType: 'MOVIE', releaseDate: '2026-12-16' }, refMs)).toBe(true);
+    expect(isRecentlyAddedItem({ mediaType: 'MOVIE', releaseDate: '2026-12-08' }, refMs)).toBe(false);
+    expect(isRecentlyAddedItem({ mediaType: 'TV', releaseDate: '2020-01-01', latestEpisodeAirDate: '2026-12-15' }, refMs)).toBe(true);
+    expect(isRecentlyAddedItem({ mediaType: 'MOVIE', releaseDate: '2026-12-25' }, refMs)).toBe(false);
+
+    expect(isOngoingSeriesItem({ mediaType: 'TV', releaseDate: '2023-05-01', isOngoing: true }, refMs)).toBe(true);
+    expect(isOngoingSeriesItem({ mediaType: 'TV', releaseDate: '2023-05-01', status: 'Ended', isOngoing: true }, refMs)).toBe(false);
+    expect(isOngoingSeriesItem({ mediaType: 'MOVIE', releaseDate: '2026-12-16', isOngoing: true }, refMs)).toBe(false);
+  });
+
+  it('includes KeepFast server in STREAM_SERVERS matching Android', () => {
+    const keepFast = STREAM_SERVERS.find((s) => s.name === 'KeepFast');
+    expect(keepFast).toBeDefined();
+    expect(keepFast?.primaryDomain).toBe('keepfast.st');
+    expect(keepFast?.template).toBe('https://{domain}/embed/movie/{id}');
+  });
+
+  it('derives Android-matched server capability tags and deduplicates series watch history', () => {
+    expect(getServerCapabilityTag('VidLink', 'vidlink.pro')).toBe('Fast DASH');
+    expect(getServerCapabilityTag('KeepFast', 'keepfast.st')).toBe('HD Stream');
+    expect(getServerCapabilityTag('Vivarium', 'vivarium.st')).toBe('Multi-Host');
+    expect(getServerCapabilityTag('Anixo (Dub)', 'anixo.buzz', true)).toBe('Dub');
+
+    const deduped = dedupeWatchHistoryEntries([
+      { mediaId: 95479, tmdbId: 95479, aniListId: 145064, mediaType: 'ANIME', title: 'JUJUTSU KAISEN', seasonNumber: 2, episodeNumber: 3 },
+      { mediaId: 145064, tmdbId: 0, aniListId: 145064, mediaType: 'ANIME', title: 'JUJUTSU KAISEN', seasonNumber: 2, episodeNumber: 2 },
+      { mediaId: 95479, tmdbId: 95479, aniListId: 0, mediaType: 'TV', title: 'JUJUTSU KAISEN', seasonNumber: 2, episodeNumber: 1 },
+      { mediaId: 550, tmdbId: 550, mediaType: 'MOVIE', title: 'Fight Club', seasonNumber: 0, episodeNumber: 0 }
+    ]);
+    expect(deduped).toHaveLength(2);
+    expect(deduped[0]?.episodeNumber).toBe(3);
+    expect(deduped[1]?.title).toBe('Fight Club');
   });
 });

@@ -13,6 +13,9 @@ interface Props {
   showRanks?: boolean;
   upcomingRegion?: string;
   rightSlot?: React.ReactNode;
+  filterBarSlot?: React.ReactNode;
+  subHeader?: boolean;
+  emptyMessage?: string;
 }
 
 function formatShortDate(raw?: string, region?: string): string | undefined {
@@ -28,6 +31,29 @@ function formatShortDate(raw?: string, region?: string): string | undefined {
   return region ? `${fmt} (${region})` : fmt;
 }
 
+export function SeeAllLink({ to }: { to: string }) {
+  return (
+    <Link to={to} className="see-all-link">
+      <span>See All</span>
+      <svg
+        className="see-all-arrow"
+        width="14"
+        height="14"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <line x1="5" y1="12" x2="19" y2="12" />
+        <polyline points="12 5 19 12 12 19" />
+      </svg>
+    </Link>
+  );
+}
+
 export function MediaRail({
   title,
   subtitle,
@@ -37,10 +63,13 @@ export function MediaRail({
   loading,
   showRanks,
   upcomingRegion,
-  rightSlot
+  rightSlot,
+  filterBarSlot,
+  subHeader = false,
+  emptyMessage
 }: Props) {
   const scrollRef = useRef<HTMLDivElement | null>(null);
-  if (!loading && items.length === 0) return null;
+  if (!loading && items.length === 0 && !emptyMessage && !filterBarSlot) return null;
 
   const scrollByPage = (dir: -1 | 1) => {
     const el = scrollRef.current;
@@ -50,24 +79,31 @@ export function MediaRail({
   };
 
   return (
-    <section className="rail-section">
-      <div className="rail-header" style={{ flexWrap: 'wrap' }}>
-        <div className="rail-title-block">
-          <span className="section-accent-bar" style={{ background: accentColor }} />
-          <div>
-            <h2 className="rail-title">{title}</h2>
-            {subtitle && <div className="rail-subtitle">{subtitle}</div>}
+    <section className={subHeader ? 'rail-sub-section' : 'rail-section'}>
+      {subHeader ? (
+        <div className="rail-sub-header">
+          <h3 className="rail-sub-title">{title}</h3>
+          {seeAllTo && <SeeAllLink to={seeAllTo} />}
+        </div>
+      ) : (
+        <div className="rail-header" style={{ flexWrap: 'wrap' }}>
+          <div className="rail-title-block">
+            <span className="section-accent-bar" style={{ background: accentColor }} />
+            <div>
+              <h2 className="rail-title">{title}</h2>
+              {subtitle && <div className="rail-subtitle">{subtitle}</div>}
+            </div>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            {rightSlot}
+            {seeAllTo && <SeeAllLink to={seeAllTo} />}
           </div>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          {rightSlot}
-          {seeAllTo && (
-            <Link to={seeAllTo} className="see-all-link">
-              See All &gt;
-            </Link>
-          )}
-        </div>
-      </div>
+      )}
+      {filterBarSlot}
+      {!loading && items.length === 0 && emptyMessage ? (
+        <div className="surface-card explorer-empty">{emptyMessage}</div>
+      ) : (
       <div className="rail-carousel-wrap">
         <button
           type="button"
@@ -110,6 +146,7 @@ export function MediaRail({
           </svg>
         </button>
       </div>
+      )}
     </section>
   );
 }

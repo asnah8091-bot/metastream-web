@@ -56,6 +56,20 @@ describe('server API routes and embed-only stream resolution', () => {
     expect(pinnedBody.serverName).toBe('MegaPlay');
     expect(pinnedBody.embedUrl).toContain('megaplay');
 
+    const keepFastMovie = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=550&mediaType=MOVIE&server=${encodeURIComponent('KeepFast')}`);
+    expect(keepFastMovie.status).toBe(200);
+    const keepFastMovieBody = await keepFastMovie.json() as { mode: string; serverName: string; embedUrl: string };
+    expect(keepFastMovieBody.mode).toBe('embed');
+    expect(keepFastMovieBody.serverName).toBe('KeepFast');
+    expect(keepFastMovieBody.embedUrl).toBe('https://keepfast.st/embed/movie/550');
+
+    const keepFastTv = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=1399&mediaType=TV&season=1&episode=2&server=${encodeURIComponent('KeepFast')}`);
+    expect(keepFastTv.status).toBe(200);
+    const keepFastTvBody = await keepFastTv.json() as { mode: string; serverName: string; embedUrl: string };
+    expect(keepFastTvBody.mode).toBe('embed');
+    expect(keepFastTvBody.serverName).toBe('KeepFast');
+    expect(keepFastTvBody.embedUrl).toBe('https://keepfast.st/embed/tv/1399/1/2');
+
     const crossProtoCors = await fetch(`${baseUrl}/api/health`, {
       headers: { Origin: baseUrl.replace('http://', 'https://') }
     });

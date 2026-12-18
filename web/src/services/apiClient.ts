@@ -73,6 +73,7 @@ export const apiClient = {
       sort?: SortOption;
       genreId?: string;
       year?: number | null;
+      years?: number[];
       page?: number;
       platform?: string;
       language?: string;
@@ -90,7 +91,12 @@ export const apiClient = {
       adult: String(Boolean(params.adult))
     });
     if (params.genreId) qs.set('genreId', params.genreId);
-    if (params.year) qs.set('year', String(params.year));
+    if (params.years && params.years.length > 0) {
+      qs.set('years', params.years.join(','));
+      if (params.years.length === 1) qs.set('year', String(params.years[0]));
+    } else if (params.year) {
+      qs.set('year', String(params.year));
+    }
     if (params.platform) qs.set('platform', params.platform);
     if (params.language) qs.set('language', params.language);
     if (params.upcoming) qs.set('upcoming', 'true');
@@ -100,15 +106,21 @@ export const apiClient = {
   },
 
   getAnimeCategory(
-    params: { sort?: SortOption; genre?: string; year?: number | null; page?: number },
+    params: { sort?: SortOption; genre?: string; genres?: string[]; year?: number | null; years?: number[]; page?: number },
     signal?: AbortSignal
   ) {
     const qs = new URLSearchParams({
       sort: params.sort ?? 'POPULAR',
       page: String(params.page ?? 1)
     });
-    if (params.genre) qs.set('genre', params.genre);
-    if (params.year) qs.set('year', String(params.year));
+    const genreParam = params.genres && params.genres.length > 0 ? params.genres.join(',') : params.genre;
+    if (genreParam) qs.set('genre', genreParam);
+    if (params.years && params.years.length > 0) {
+      qs.set('years', params.years.join(','));
+      if (params.years.length === 1) qs.set('year', String(params.years[0]));
+    } else if (params.year) {
+      qs.set('year', String(params.year));
+    }
     return fetchJson<{ items: MediaItem[] }>(`/api/anilist/category?${qs.toString()}`, signal);
   },
 

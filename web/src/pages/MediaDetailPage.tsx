@@ -1,14 +1,20 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
+  formatReleaseDisplayDate,
   getQualityBadge,
+  isOngoingSeriesItem,
+  isRecentlyAddedItem,
+  isUpcomingMedia,
   type EpisodeItem,
   type MediaDetails,
   type MediaItem,
   type TorrentCategory,
   type TorrentItem
 } from '@metaserch/shared';
+import { GlassPopoverSelect } from '../components/GlassPopoverSelect';
 import { MediaRail } from '../components/MediaRail';
+import { ProgressiveBlur } from '../components/ProgressiveBlur';
 import { apiClient } from '../services/apiClient';
 import { requestEpisodeNotificationPermission } from '../services/installAndNotify';
 import {
@@ -49,16 +55,34 @@ export function MediaDetailPage() {
   const [playlistModalOpen, setPlaylistModalOpen] = useState(false);
 
   const isSeriesGuess = isAniListRoute || String(stateItem?.mediaType ?? type).toUpperCase() !== 'MOVIE';
-  const [tab, setTab] = useState<DetailTab>(isSeriesGuess ? 'EPISODES' : 'TORRENTS');
+  const [tab, setTab] = useState<DetailTab>(isSeriesGuess ? 'EPISODES' : 'DETAILS');
   const [torrents, setTorrents] = useState<TorrentItem[]>([]);
+  const [torrentsVisibleCount, setTorrentsVisibleCount] = useState(20);
   const [torrentsLoading, setTorrentsLoading] = useState(false);
   const [torrentsLoaded, setTorrentsLoaded] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [topbarScrolled, setTopbarScrolled] = useState(false);
+
+  const goBack = () => {
+    if (location.key !== 'default') {
+      navigate(-1);
+    } else {
+      navigate('/');
+    }
+  };
+
+  useEffect(() => {
+    const onScroll = () => setTopbarScrolled(window.scrollY > 40);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setTorrents([]);
+    setTorrentsVisibleCount(20);
     setTorrentsLoaded(false);
     const detailType = isAniListRoute ? 'ANILIST' : type.toUpperCase();
     apiClient
@@ -74,7 +98,7 @@ export function MediaDetailPage() {
           setEpisodes(firstRealSeason.episodes);
         }
         const seriesFlag = String(res.mediaType).toUpperCase() !== 'MOVIE';
-        setTab(seriesFlag ? 'EPISODES' : 'TORRENTS');
+        setTab(seriesFlag ? 'EPISODES' : 'DETAILS');
         setLoading(false);
       })
       .catch(() => setLoading(false));
@@ -156,6 +180,7 @@ export function MediaDetailPage() {
     isAniListRoute ? (h.aniListId === numericId || h.mediaId === numericId) : h.tmdbId === numericId
   );
   const resumeEntry = historyMatches[0];
+  const hasResumeProgress = Boolean(resumeEntry && resumeEntry.positionMs >= 5000);
   const inWatchLater = activeItem ? isInWatchLater(activeItem) : false;
   const isFav = activeItem ? isFavoriteItem(activeItem) : false;
   const reminderId = `rem_${isAniListRoute ? 'ani' : 'tmdb'}_${numericId}`;
@@ -164,6 +189,15 @@ export function MediaDetailPage() {
   if (loading && !activeItem) {
     return (
       <main>
+        <div className="detail-fixed-topbar">
+          <div className="detail-fixed-topbar-inner">
+            <button className="circle-icon-btn detail-action-circle" onClick={goBack} aria-label="Back">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+                <polyline points="15,18 9,12 15,6" />
+              </svg>
+            </button>
+          </div>
+        </div>
         <div className="detail-hero skeleton-pulse" />
       </main>
     );
@@ -172,13 +206,17 @@ export function MediaDetailPage() {
   if (!activeItem) {
     return (
       <main className="page-container">
-        <button className="pill-btn" onClick={() => navigate(-1)}>Back</button>
+        <button className="pill-btn" onClick={goBack}>Back</button>
         <p style={{ color: 'var(--text-muted)', marginTop: 18 }}>Media details could not be loaded.</p>
       </main>
     );
   }
 
-  const badge = getQualityBadge(activeItem);
+  const isUpcoming = isUpcomingMedia(activeItem);
+  const isOngoing = !isUpcoming && isOngoingSeriesItem(activeItem);
+  const isRecentlyAdded = !isUpcoming && isRecentlyAddedItem(activeItem);
+  const upcomingDateText = isUpcoming ? formatReleaseDisplayDate(activeItem.releaseDate) : '';
+  const badge = !isUpcoming ? getQualityBadge(activeItem) : '';
   const playSeason = resumeEntry?.seasonNumber || selectedSeason || 1;
   const playEpisode = resumeEntry?.episodeNumber || 1;
   const playSeasonMeta = seasons.find((s) => s.seasonNumber === playSeason) ?? activeSeasonMeta;
@@ -209,49 +247,68 @@ export function MediaDetailPage() {
 
   return (
     <main>
-      <section className="detail-hero">
-        <img className="detail-bg" src={activeItem.backdropUrl || activeItem.posterUrl} alt={activeItem.title} />
-        <div className="detail-hero-gradient">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', maxWidth: 1200, width: '100%', margin: '0 auto' }}>
-            <button className="circle-icon-btn" onClick={() => navigate(-1)} aria-label="Back">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
-                <polyline points="15,18 9,12 15,6" />
+      <div className={`detail-fixed-topbar ${topbarScrolled ? 'is-scrolled' : ''}`}>
+        <div className="detail-fixed-topbar-inner">
+          <button className="circle-icon-btn detail-action-circle" onClick={goBack} aria-label="Back">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
+              <polyline points="15,18 9,12 15,6" />
+            </svg>
+          </button>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button
+              className="circle-icon-btn detail-action-circle"
+              style={inWatchLater ? { borderColor: 'var(--accent-cyan)', color: 'var(--accent-cyan)' } : undefined}
+              onClick={() => toggleWatchLaterItem(activeItem)}
+              aria-label={inWatchLater ? 'Saved in Watch Later' : 'Watch Later'}
+              title={inWatchLater ? 'Saved in Watch Later' : 'Watch Later'}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill={inWatchLater ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
+                <path d="M6 4h12v16l-6-4-6 4V4z" />
               </svg>
             </button>
-            <div style={{ display: 'flex', gap: 8 }}>
-              <button
-                className="circle-icon-btn"
-                style={inWatchLater ? { borderColor: 'var(--accent-cyan)', color: 'var(--accent-cyan)' } : undefined}
-                onClick={() => toggleWatchLaterItem(activeItem)}
-                aria-label={inWatchLater ? 'Saved in Watch Later' : 'Watch Later'}
-                title={inWatchLater ? 'Saved in Watch Later' : 'Watch Later'}
-              >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill={inWatchLater ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
-                  <path d="M6 4h12v16l-6-4-6 4V4z" />
-                </svg>
-              </button>
-              <button
-                className="circle-icon-btn"
-                aria-label="Share link"
-                onClick={() => {
-                  const shareUrl = window.location.href;
-                  if (navigator.share) {
-                    void navigator.share({ title: activeItem.title, url: shareUrl }).catch(() => undefined);
-                  } else {
-                    void navigator.clipboard?.writeText(shareUrl);
-                  }
-                }}
-              >
-                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="18" cy="5" r="3" />
-                  <circle cx="6" cy="12" r="3" />
-                  <circle cx="18" cy="19" r="3" />
-                  <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" />
-                  <line x1="15.4" y1="6.5" x2="8.6" y2="10.5" />
-                </svg>
-              </button>
-            </div>
+            <button
+              className="circle-icon-btn detail-action-circle"
+              style={isFav ? { borderColor: 'var(--accent-red)', color: 'var(--accent-red)' } : undefined}
+              onClick={() => toggleFavoriteItem(activeItem)}
+              aria-label={isFav ? 'Remove from Favorites' : 'Add to Favorites'}
+              title={isFav ? 'Favorited' : 'Favorite'}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill={isFav ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2">
+                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
+              </svg>
+            </button>
+            <button
+              className="circle-icon-btn detail-action-circle"
+              aria-label="Share link"
+              title="Share"
+              onClick={() => {
+                const shareUrl = window.location.href;
+                if (navigator.share) {
+                  void navigator.share({ title: activeItem.title, url: shareUrl }).catch(() => undefined);
+                } else {
+                  void navigator.clipboard?.writeText(shareUrl);
+                }
+              }}
+            >
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <circle cx="18" cy="5" r="3" />
+                <circle cx="6" cy="12" r="3" />
+                <circle cx="18" cy="19" r="3" />
+                <line x1="8.6" y1="13.5" x2="15.4" y2="17.5" />
+                <line x1="15.4" y1="6.5" x2="8.6" y2="10.5" />
+              </svg>
+            </button>
           </div>
+        </div>
+      </div>
+
+      <section className="detail-hero">
+        <div className="detail-bg-frame">
+          <ProgressiveBlur startFraction={0.5} maxSigma={25} layers={7}>
+            <img className="detail-bg" src={activeItem.backdropUrl || activeItem.posterUrl} alt={activeItem.title} />
+          </ProgressiveBlur>
+        </div>
+        <div className="detail-hero-gradient">
 
           <div style={{ textAlign: 'center', maxWidth: 680, width: '100%', margin: '0 auto', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 10 }}>
             <h1 style={{ margin: 0, fontSize: 'clamp(1.7rem, 4vw, 2.6rem)', fontWeight: 900, textShadow: '0 2px 12px rgba(0,0,0,0.85)' }}>
@@ -267,6 +324,13 @@ export function MediaDetailPage() {
                   {activeItem.voteAverage.toFixed(1)}
                 </span>
               )}
+              {isUpcoming && (
+                <span className="badge badge-upcoming">
+                  {upcomingDateText ? `UPCOMING • ${upcomingDateText}` : 'UPCOMING'}
+                </span>
+              )}
+              {isOngoing && <span className="badge badge-ongoing">ONGOING</span>}
+              {isRecentlyAdded && <span className="badge badge-recent">RECENTLY ADDED</span>}
               {badge && <span className={`badge ${badge === 'CAM' ? 'badge-cam' : 'badge-4k'}`}>{badge}</span>}
               <span>
                 {[
@@ -280,34 +344,47 @@ export function MediaDetailPage() {
         </div>
       </section>
 
-      <div className="page-container detail-page-body">
-        <Link
-          to={watchPath}
-          state={{ mediaItem: activeItem, details }}
-          className="pill-btn primary"
-          style={{ width: '100%', padding: '14px 20px', fontSize: '1rem', fontWeight: 800, boxShadow: '0 6px 24px rgba(255,31,46,0.35)' }}
-        >
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
-            <polygon points="6,4 20,12 6,20" />
-          </svg>
-          {resumeEntry
-            ? isSeries
-              ? `Resume ${playBadgeLabel} (${formatPos(resumeEntry.positionMs)})`
-              : `Resume Playback (${formatPos(resumeEntry.positionMs)})`
-            : 'Instant Stream'}
-        </Link>
+      <div className="page-container detail-page-body detail-main-with-hero">
+        <div className="detail-primary-actions">
+          <Link
+            to={watchPath}
+            state={{ mediaItem: activeItem, details }}
+            className="pill-btn primary detail-play-cta"
+          >
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
+              <polygon points="6,4 20,12 6,20" />
+            </svg>
+            {hasResumeProgress && resumeEntry
+              ? isSeries
+                ? `Resume ${playBadgeLabel} (${formatPos(resumeEntry.positionMs)})`
+                : `Resume Playback (${formatPos(resumeEntry.positionMs)})`
+              : isSeries && playEpisode > 1
+                ? `Play ${playBadgeLabel}`
+                : 'Instant Stream'}
+          </Link>
 
-        <div className="detail-tabs" style={{ justifyContent: 'space-around' }}>
+          <button className="pill-btn detail-secondary-btn" onClick={() => setPlaylistModalOpen(true)}>
+            + Playlist
+          </button>
+
+          {details?.trailerUrl && (
+            <a href={details.trailerUrl} target="_blank" rel="noreferrer" className="pill-btn detail-secondary-btn">
+              Trailer
+            </a>
+          )}
+        </div>
+
+        <div className="detail-tabs" role="tablist" aria-label="Title details sections">
           {isSeries && (
-            <button className={`detail-tab-btn ${tab === 'EPISODES' ? 'active' : ''}`} onClick={() => setTab('EPISODES')}>
+            <button role="tab" aria-selected={tab === 'EPISODES'} className={`detail-tab-btn ${tab === 'EPISODES' ? 'active' : ''}`} onClick={() => setTab('EPISODES')}>
               Episodes
             </button>
           )}
-          <button className={`detail-tab-btn ${tab === 'TORRENTS' ? 'active' : ''}`} onClick={() => setTab('TORRENTS')}>
-            Torrents
-          </button>
-          <button className={`detail-tab-btn ${tab === 'DETAILS' ? 'active' : ''}`} onClick={() => setTab('DETAILS')}>
+          <button role="tab" aria-selected={tab === 'DETAILS'} className={`detail-tab-btn ${tab === 'DETAILS' ? 'active' : ''}`} onClick={() => setTab('DETAILS')}>
             Cast &amp; Details
+          </button>
+          <button role="tab" aria-selected={tab === 'TORRENTS'} className={`detail-tab-btn ${tab === 'TORRENTS' ? 'active' : ''}`} onClick={() => setTab('TORRENTS')}>
+            Torrents{torrents.length > 0 ? ` (${torrents.length})` : ''}
           </button>
         </div>
 
@@ -460,25 +537,6 @@ export function MediaDetailPage() {
                           {ep.episodeNumber}. {ep.name}
                         </Link>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 4, flexShrink: 0 }}>
-                          <button
-                            type="button"
-                            aria-label={`Torrents for episode ${ep.episodeNumber}`}
-                            title="Search Torrents for Episode"
-                            style={{ width: 28, height: 28, display: 'grid', placeItems: 'center', color: 'var(--text-muted)' }}
-                            onClick={() => {
-                              setSelectedSeason(ep.seasonNumber);
-                              setSelectedTorrentEp(ep.episodeNumber);
-                              setTorrentPackMode(false);
-                              setTorrentsLoaded(false);
-                              setTab('TORRENTS');
-                            }}
-                          >
-                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1">
-                              <path d="M12 3v12" />
-                              <polyline points="7,11 12,16 17,11" />
-                              <line x1="5" y1="20" x2="19" y2="20" />
-                            </svg>
-                          </button>
                           <Link
                             to={`/watch/${watchType}/${numericId}?season=${ep.seasonNumber}&episode=${ep.episodeNumber}`}
                             state={{ mediaItem: activeItem, details }}
@@ -519,38 +577,36 @@ export function MediaDetailPage() {
             {isSeries && seasons.length > 0 && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 8, marginBottom: 4 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-                  <select
-                    aria-label="Torrent Season"
-                    className="pill-btn"
-                    value={selectedSeason}
-                    onChange={(e) => {
-                      setSelectedSeason(Number(e.target.value));
+                  <GlassPopoverSelect
+                    ariaLabel="Torrent Season"
+                    columns={seasons.length > 6 ? 2 : 1}
+                    value={String(selectedSeason)}
+                    onChange={(val) => {
+                      setSelectedSeason(Number(val));
                       setSelectedTorrentEp(1);
                       setTorrentsLoaded(false);
                     }}
-                  >
-                    {seasons.map((s) => (
-                      <option key={s.seasonNumber} value={s.seasonNumber} style={{ background: '#101B2E' }}>
-                        {s.shortLabel || `Season ${s.seasonNumber}`}
-                      </option>
-                    ))}
-                  </select>
-                  <select
-                    aria-label="Torrent Episode"
-                    className="pill-btn"
+                    options={seasons.map((s) => ({
+                      value: String(s.seasonNumber),
+                      label: s.shortLabel || `Season ${s.seasonNumber}`
+                    }))}
+                    style={{ width: '100%', justifyContent: 'space-between' }}
+                  />
+                  <GlassPopoverSelect
+                    ariaLabel="Torrent Episode"
+                    columns={Math.max(1, episodes.length || activeSeasonMeta?.episodeCount || 1) > 6 ? 2 : 1}
                     disabled={activeSeasonMeta?.entryFormat === 'MOVIE' || torrentPackMode}
-                    value={selectedTorrentEp}
-                    onChange={(e) => {
-                      setSelectedTorrentEp(Number(e.target.value));
+                    value={String(selectedTorrentEp)}
+                    onChange={(val) => {
+                      setSelectedTorrentEp(Number(val));
                       setTorrentsLoaded(false);
                     }}
-                  >
-                    {Array.from({ length: Math.max(1, episodes.length || activeSeasonMeta?.episodeCount || 1) }).map((_, i) => (
-                      <option key={i + 1} value={i + 1} style={{ background: '#101B2E' }}>
-                        {activeSeasonMeta?.entryFormat === 'MOVIE' ? 'Movie Entry' : `Episode ${i + 1}`}
-                      </option>
-                    ))}
-                  </select>
+                    options={Array.from({ length: Math.max(1, episodes.length || activeSeasonMeta?.episodeCount || 1) }).map((_, i) => ({
+                      value: String(i + 1),
+                      label: activeSeasonMeta?.entryFormat === 'MOVIE' ? 'Movie Entry' : `Episode ${i + 1}`
+                    }))}
+                    style={{ width: '100%', justifyContent: 'space-between' }}
+                  />
                 </div>
                 {activeSeasonMeta?.entryFormat !== 'MOVIE' && (
                   <button
@@ -572,7 +628,7 @@ export function MediaDetailPage() {
               <p style={{ color: 'var(--text-muted)' }}>No torrents returned for &quot;{activeItem.title}&quot;.</p>
             )}
             <div className="responsive-cards-grid">
-            {torrents.map((tor) => (
+            {torrents.slice(0, torrentsVisibleCount).map((tor) => (
               <div key={tor.id} className="surface-card" style={{ padding: 12, display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
                 <div style={{ flex: '1 1 260px' }}>
                   <div style={{ fontWeight: 600, marginBottom: 4 }}>{tor.title}</div>
@@ -599,27 +655,23 @@ export function MediaDetailPage() {
               </div>
             ))}
             </div>
+            {torrents.length > torrentsVisibleCount && (
+              <div style={{ display: 'flex', justifyContent: 'center', marginTop: 8 }}>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  style={{ minHeight: 44, padding: '8px 20px' }}
+                  onClick={() => setTorrentsVisibleCount((c) => c + 20)}
+                >
+                  Show More Torrents ({torrents.length - torrentsVisibleCount} remaining)
+                </button>
+              </div>
+            )}
           </section>
         )}
 
         {tab === 'DETAILS' && (
           <section>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 14 }}>
-              <button className={`pill-btn ${inWatchLater ? 'active' : ''}`} onClick={() => toggleWatchLaterItem(activeItem)}>
-                {inWatchLater ? 'Saved in Watch Later' : 'Watch Later'}
-              </button>
-              <button className={`pill-btn ${isFav ? 'active' : ''}`} onClick={() => toggleFavoriteItem(activeItem)}>
-                {isFav ? 'Favorited' : 'Favorite'}
-              </button>
-              <button className="pill-btn" onClick={() => setPlaylistModalOpen(true)}>
-                Add to Playlist
-              </button>
-              {details?.trailerUrl && (
-                <a href={details.trailerUrl} target="_blank" rel="noreferrer" className="pill-btn">
-                  Watch Trailer
-                </a>
-              )}
-            </div>
             {activeItem.overview && (
               <div className="surface-card" style={{ padding: 14, marginBottom: 18 }}>
                 <div style={{ fontWeight: 700, fontSize: '0.9rem', marginBottom: 6 }}>Overview</div>

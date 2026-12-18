@@ -1,5 +1,11 @@
 import { Link } from 'react-router-dom';
-import { getQualityBadge, type MediaItem } from '@metaserch/shared';
+import {
+  getQualityBadge,
+  isOngoingSeriesItem,
+  isRecentlyAddedItem,
+  isUpcomingMedia,
+  type MediaItem
+} from '@metaserch/shared';
 
 interface Props {
   item: MediaItem;
@@ -14,16 +20,12 @@ export function MediaCard({ item, subtitleOverride, progressPercent, rankIndex, 
   const targetId = item.tmdbId > 0 ? item.tmdbId : (item.aniListId || item.id);
   const typePath = isAniListOnly ? 'anilist' : String(item.mediaType).toLowerCase();
   const detailPath = `/detail/${typePath}/${targetId}`;
-  const qualityBadge = getQualityBadge(item);
+  const isUpcoming = Boolean(upcomingDateLabel) || isUpcomingMedia(item);
+  const isOngoing = !isUpcoming && isOngoingSeriesItem(item);
+  const isRecentlyAdded = !isUpcoming && isRecentlyAddedItem(item);
+  const qualityBadge = !isUpcoming ? getQualityBadge(item) : '';
   const year = item.releaseDate ? item.releaseDate.slice(0, 4) : '';
   const ratingText = item.voteAverage >= 0.1 ? item.voteAverage.toFixed(1) : '';
-  const todayIso = new Date().toISOString().slice(0, 10);
-  const isFuture = item.releaseDate ? item.releaseDate > todayIso : false;
-  const isRecentlyAdded = Boolean(
-    item.releaseDate &&
-    !isFuture &&
-    (Date.now() - Date.parse(`${item.releaseDate.slice(0, 10)}T00:00:00Z`)) / 86_400_000 <= 14
-  );
 
   const card = (
     <Link to={detailPath} state={{ mediaItem: item }} className="media-card">
@@ -37,15 +39,9 @@ export function MediaCard({ item, subtitleOverride, progressPercent, rankIndex, 
         )}
         <div className="badge-row">
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {upcomingDateLabel || isFuture ? (
+            {isUpcoming ? (
               <span className="badge badge-upcoming">UPCOMING</span>
-            ) : qualityBadge === '4K UHD' ? (
-              <span className="badge badge-4k">4K UHD</span>
-            ) : qualityBadge === 'CAM' ? (
-              <span className="badge badge-cam">CAM</span>
-            ) : isRecentlyAdded ? (
-              <span className="badge" style={{ background: 'rgba(10, 14, 24, 0.88)', color: 'var(--accent-red)', border: '1px solid rgba(255, 31, 46, 0.65)', whiteSpace: 'nowrap', fontSize: '0.53rem', padding: '2px 5px' }}>RECENTLY ADDED</span>
-            ) : item.isOngoing ? (
+            ) : isOngoing ? (
               <span className="badge badge-ongoing">ONGOING</span>
             ) : null}
           </div>
@@ -58,6 +54,21 @@ export function MediaCard({ item, subtitleOverride, progressPercent, rankIndex, 
             </span>
           )}
         </div>
+        {(qualityBadge || isRecentlyAdded) && (
+          <div
+            className="badge-bottom-row"
+            style={typeof progressPercent === 'number' && progressPercent > 0 ? { bottom: 8 } : undefined}
+          >
+            {qualityBadge ? (
+              <span className={`badge ${qualityBadge === '4K UHD' ? 'badge-4k' : 'badge-cam'}`}>{qualityBadge}</span>
+            ) : (
+              <span />
+            )}
+            {isRecentlyAdded && (
+              <span className="badge badge-recent">RECENTLY ADDED</span>
+            )}
+          </div>
+        )}
         {typeof progressPercent === 'number' && progressPercent > 0 && (
           <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 3, background: 'rgba(0,0,0,0.6)' }}>
             <div style={{ width: `${Math.min(100, progressPercent)}%`, height: '100%', background: 'var(--accent-red)' }} />

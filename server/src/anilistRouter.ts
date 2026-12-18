@@ -1,6 +1,14 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
-import type { EpisodeItem, MediaDetails, MediaItem, SeasonInfo, SortOption } from '@metaserch/shared';
+import {
+  mergeMultiYearResults,
+  parseCommaSeparatedYears,
+  type EpisodeItem,
+  type MediaDetails,
+  type MediaItem,
+  type SeasonInfo,
+  type SortOption
+} from '@metaserch/shared';
 import {
   buildChronologicalTimeline,
   sliceTmdbEpisodesForEntry,
@@ -535,9 +543,10 @@ export function createAniListRouter(tmdbBridge?: AniListTmdbBridge): Router {
 
   router.get('/category', async (req, res) => {
     try {
-      const sortParam = String(req.query.sort ?? 'POPULAR').toUpperCase() as SortOption;
+      const rawSort = String(req.query.sort ?? 'POPULAR').toUpperCase();
+      const sortParam: SortOption = rawSort === 'TOP_RATED' ? 'TOP_RATED' : rawSort === 'LATEST' ? 'LATEST' : 'POPULAR';
       const genreRaw = String(req.query.genre ?? '').trim();
-      const yearNum = Number(req.query.year ?? 0) || null;
+      const yearsList = parseCommaSeparatedYears(req.query.year, req.query.years);
       const page = Math.max(1, Number(req.query.page ?? 1));
 
       const sortList = sortParam === 'TOP_RATED'
@@ -561,14 +570,24 @@ export function createAniListRouter(tmdbBridge?: AniListTmdbBridge): Router {
           }
         }
       `;
-      const vars: Record<string, unknown> = {
-        page,
-        sort: sortList,
-        genres: genreIn.length > 0 ? genreIn : undefined,
-        year: yearNum ?? undefined
+      const queryYear = async (yr: number | null): Promise<MediaItem[]> => {
+        const vars: Record<string, unknown> = {
+          page,
+          sort: sortList,
+          genres: genreIn.length > 0 ? genreIn : undefined,
+          year: yr ?? undefined
+        };
+        const data = await queryAniListGraphQL<{ Page?: { media?: AniListRawMedia[] } }>(gql, vars);
+        return (data?.Page?.media ?? []).map(mapAniListToMediaItem);
       };
-      const data = await queryAniListGraphQL<{ Page?: { media?: AniListRawMedia[] } }>(gql, vars);
-      res.json({ items: (data?.Page?.media ?? []).map(mapAniListToMediaItem) });
+
+      const items = yearsList.length <= 1
+        ? await queryYear(yearsList[0] ?? null)
+        : mergeMultiYearResults(
+            await Promise.all(yearsList.map((yr) => queryYear(yr).catch(() => []))),
+            sortParam
+          );
+      res.json({ items });
     } catch (err) {
       res.status(502).json({ error: (err as Error).message, items: [] });
     }

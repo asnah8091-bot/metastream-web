@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Hls from 'hls.js';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
@@ -12,6 +12,7 @@ import {
   type SubtitleTrack,
   type VideoEnhancePresetId
 } from '@metaserch/shared';
+import { GlassPopoverSelect } from '../components/GlassPopoverSelect';
 import {
   PlayerSettingsModal,
   type AudioTrackOption,
@@ -73,6 +74,9 @@ export function WatchPage() {
   const [selectedServer, setSelectedServer] = useState('');
   const [autoRouteOverride, setAutoRouteOverride] = useState(false);
   const [forceEmbed, setForceEmbed] = useState(true);
+  const [reloadNonce, setReloadNonce] = useState(0);
+  const [failedServers, setFailedServers] = useState<string[]>([]);
+  const [showNextServerHint, setShowNextServerHint] = useState(false);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
@@ -120,11 +124,13 @@ export function WatchPage() {
   const lastSubtitleUrlRef = useRef<string | null>(null);
   const lastNonZeroVolumeRef = useRef<number>(1);
   const keydownHandlerRef = useRef<(e: KeyboardEvent) => void>(() => {});
+  const embedConfirmedRef = useRef(false);
 
   const isAniListRoute = type.toLowerCase() === 'anilist';
   const isAnime = isAniListRoute || String(media?.mediaType || type).toUpperCase() === 'ANIME';
   const isSeries = isAniListRoute || String(media?.mediaType || type).toUpperCase() !== 'MOVIE';
   const effectiveServer = selectedServer || (!autoRouteOverride ? (isAnime ? prefs.preferredAnimeServer : prefs.preferredServer) : '');
+  const isManualServerPinned = Boolean(selectedServer) && !autoRouteOverride;
   const activeSeasonMeta = (details?.seasons ?? []).find((s) => s.seasonNumber === season);
   const timelineBadge = (() => {
     if (!isSeries) return '';
@@ -242,7 +248,7 @@ export function WatchPage() {
       aniListId: media.aniListId || (isAniListRoute ? numericId : resolution.aniListId),
       malId: media.malId || resolution.malId,
       mediaType: isAnime ? 'ANIME' : (media.mediaType || (type.toUpperCase() as MediaItem['mediaType'])),
-      title: media.title || 'MetaSerch Stream',
+      title: media.title || 'MetaStream',
       posterUrl: media.posterUrl || '',
       backdropUrl: media.backdropUrl || '',
       seasonNumber: isSeries ? season : 0,
@@ -283,6 +289,11 @@ export function WatchPage() {
 
     video.crossOrigin = 'anonymous';
     video.playsInline = true;
+    video.volume = 1;
+    video.muted = false;
+    lastNonZeroVolumeRef.current = 1;
+    setVolume(1);
+    setIsMuted(false);
 
     const resumeEntry = store.watchHistory.find((h) => {
       const idMatches = isAniListRoute
@@ -302,6 +313,10 @@ export function WatchPage() {
     const isHlsSource = resolution?.direct?.mimeType === 'hls' || activeDirectUrl.includes('.m3u8');
 
     const seekStart = () => {
+      video.volume = 1;
+      video.muted = false;
+      setVolume(1);
+      setIsMuted(false);
       if (startSec > 0 && video.duration > startSec + 15) {
         video.currentTime = startSec;
       }
@@ -590,8 +605,15 @@ export function WatchPage() {
   keydownHandlerRef.current = (e: KeyboardEvent) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const target = e.target as HTMLElement | null;
-    const isInput = Boolean(target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT' || target.isContentEditable));
-    if (isInput && e.key !== 'Escape') return;
+    const isTextInput = Boolean(
+      target && (
+        target.tagName === 'TEXTAREA' ||
+        target.tagName === 'SELECT' ||
+        target.isContentEditable ||
+        (target.tagName === 'INPUT' && (target as HTMLInputElement).type !== 'range' && (target as HTMLInputElement).type !== 'button')
+      )
+    );
+    if (isTextInput && e.key !== 'Escape') return;
 
     if (e.key === 'Escape') {
       if (showShortcutsModal) { setShowShortcutsModal(false); return; }
@@ -611,7 +633,10 @@ export function WatchPage() {
     if (locked || showShortcutsModal) return;
 
     const blurBtn = () => {
-      if (target && target.tagName === 'BUTTON') target.blur();
+      const active = document.activeElement as HTMLElement | null;
+      if (active && (active.tagName === 'BUTTON' || (active.tagName === 'INPUT' && (active as HTMLInputElement).type === 'range'))) {
+        active.blur();
+      }
     };
 
     const key = e.key;
@@ -685,17 +710,19 @@ export function WatchPage() {
       }
       return;
     }
-    if (lower === 'j') { e.preventDefault(); seekBy(-10); return; }
-    if (lower === 'l') { e.preventDefault(); seekBy(10); return; }
-    if (key === 'ArrowLeft') { e.preventDefault(); seekBy(e.shiftKey ? -30 : -5); return; }
-    if (key === 'ArrowRight') { e.preventDefault(); seekBy(e.shiftKey ? 30 : 5); return; }
+    if (lower === 'j') { e.preventDefault(); blurBtn(); seekBy(-10); return; }
+    if (lower === 'l') { e.preventDefault(); blurBtn(); seekBy(10); return; }
+    if (key === 'ArrowLeft') { e.preventDefault(); blurBtn(); seekBy(e.shiftKey ? -30 : -5); return; }
+    if (key === 'ArrowRight') { e.preventDefault(); blurBtn(); seekBy(e.shiftKey ? 30 : 5); return; }
     if (key === 'ArrowUp') {
       e.preventDefault();
+      blurBtn();
       setPlayerVolume((video.muted ? 0 : video.volume) + (e.shiftKey ? 0.1 : 0.05), false);
       return;
     }
     if (key === 'ArrowDown') {
       e.preventDefault();
+      blurBtn();
       setPlayerVolume(video.volume - (e.shiftKey ? 0.1 : 0.05));
       return;
     }
@@ -703,18 +730,19 @@ export function WatchPage() {
       e.preventDefault();
       blurBtn();
       if (video.muted || video.volume === 0) {
-        setPlayerVolume(lastNonZeroVolumeRef.current || 1, false);
+        setPlayerVolume(1, false);
       } else {
-        setPlayerVolume(video.volume, true);
+        setPlayerVolume(1, true);
       }
       return;
     }
-    if (lower === 'c') { e.preventDefault(); toggleSubtitlesShortcut(); return; }
-    if (lower === 'v') { e.preventDefault(); cycleVideoEnhanceShortcut(); return; }
-    if (lower === 'n' && isSeries) { e.preventDefault(); showOsd('Next Episode'); goEpisodeStep(1); return; }
-    if (lower === 'p' && isSeries && episode > 1) { e.preventDefault(); showOsd('Previous Episode'); goEpisodeStep(-1); return; }
+    if (lower === 'c') { e.preventDefault(); blurBtn(); toggleSubtitlesShortcut(); return; }
+    if (lower === 'v') { e.preventDefault(); blurBtn(); cycleVideoEnhanceShortcut(); return; }
+    if (lower === 'n' && isSeries) { e.preventDefault(); blurBtn(); showOsd('Next Episode'); goEpisodeStep(1); return; }
+    if (lower === 'p' && isSeries && episode > 1) { e.preventDefault(); blurBtn(); showOsd('Previous Episode'); goEpisodeStep(-1); return; }
     if ((lower === 's' || key === 'Enter') && activeSkip) {
       e.preventDefault();
+      blurBtn();
       video.currentTime = activeSkip.endTimeSec;
       setActiveSkip(null);
       showOsd(`Skipped ${activeSkip.type.toUpperCase()}`);
@@ -763,8 +791,8 @@ export function WatchPage() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => keydownHandlerRef.current(e);
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
+    window.addEventListener('keydown', onKeyDown, true);
+    return () => window.removeEventListener('keydown', onKeyDown, true);
   }, []);
 
   useEffect(() => {
@@ -851,12 +879,100 @@ export function WatchPage() {
 
   const activeSubPreset = SUBTITLE_STYLE_PRESETS.find((s) => s.id === prefs.subtitlePresetId) ?? SUBTITLE_STYLE_PRESETS[0]!;
   const safeEmbed = isSafeHttpsEmbedUrl(resolution?.embedUrl);
+  const visibleQuickServers = useMemo(
+    () => (resolution?.availableServers ?? []).filter((srv) => !isAnime || Boolean(srv.isDub) === isDub),
+    [resolution?.availableServers, isAnime, isDub]
+  );
+  const quickServerOptions = useMemo(() => ([
+    {
+      value: '__AUTO__',
+      label: resolution?.serverName ? `Auto (${resolution.serverName})` : 'Auto (Fastest)'
+    },
+    ...visibleQuickServers.map((srv) => ({ value: srv.name, label: srv.name }))
+  ]), [visibleQuickServers, resolution?.serverName]);
+  const stageBackdrop = media?.backdropUrl || media?.posterUrl || '';
+
+  const advanceToNextServer = (reason: string) => {
+    const activeName = resolution?.serverName || effectiveServer;
+    const nextFailed = activeName && !failedServers.includes(activeName)
+      ? [...failedServers, activeName]
+      : failedServers;
+    setFailedServers(nextFailed);
+    const candidate = visibleQuickServers.find((s) => s.name !== activeName && !nextFailed.includes(s.name))
+      ?? visibleQuickServers.find((s) => s.name !== activeName);
+    if (!candidate) {
+      showOsd('No other servers left for this title');
+      return;
+    }
+    embedConfirmedRef.current = false;
+    setShowNextServerHint(false);
+    setSelectedServer(candidate.name);
+    setAutoRouteOverride(false);
+    setForceEmbed(Boolean(candidate.requiresInWebViewPlayback ?? true));
+    showOsd(`Switched to ${candidate.name} (${reason})`);
+  };
+
+  useEffect(() => {
+    setFailedServers([]);
+    setShowNextServerHint(false);
+    embedConfirmedRef.current = false;
+  }, [numericId, type, season, episode, isDub]);
+
+  useEffect(() => {
+    if (loading || errorMsg || activeDirectUrl || !safeEmbed) {
+      setShowNextServerHint(false);
+      return;
+    }
+    embedConfirmedRef.current = false;
+    setShowNextServerHint(false);
+    const timer = window.setTimeout(() => {
+      if (!embedConfirmedRef.current && visibleQuickServers.length > 1) {
+        setShowNextServerHint(true);
+      }
+    }, 8500);
+    const onMessage = (event: MessageEvent) => {
+      const payload = event.data as { type?: string; data?: { event?: string; reason?: string } } | null;
+      if (!payload || typeof payload !== 'object') return;
+      if (payload.type === 'MEDIA_DATA' || payload.type === 'LIGHTSERV') {
+        embedConfirmedRef.current = true;
+        setShowNextServerHint(false);
+        return;
+      }
+      if (payload.type === 'PLAYER_EVENT' && payload.data) {
+        const ev = String(payload.data.event || '').toLowerCase();
+        if (ev === 'play' || ev === 'playing' || ev === 'timeupdate' || ev === 'loaded' || ev === 'canplay') {
+          embedConfirmedRef.current = true;
+          setShowNextServerHint(false);
+        } else if (ev === 'error' && !isManualServerPinned) {
+          advanceToNextServer('Auto failover');
+        }
+      }
+    };
+    window.addEventListener('message', onMessage);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('message', onMessage);
+    };
+  }, [loading, errorMsg, activeDirectUrl, safeEmbed, resolution?.embedUrl, isManualServerPinned, visibleQuickServers.length]);
 
   return (
     <div
       ref={stageRef}
+      tabIndex={-1}
       className={cinemaLandscape ? 'cinema-landscape' : ''}
       onMouseMove={bumpHud}
+      onClick={(e) => {
+        // Release focus from clicked HUD buttons / seek slider so keyboard shortcuts never re-trigger the last mouse action.
+        const target = e.target as HTMLElement | null;
+        if (!target) return;
+        const btn = target.closest('button') as HTMLButtonElement | null;
+        if (btn && !btn.closest('.player-drawer-panel') && !btn.closest('.modal-sheet')) {
+          window.requestAnimationFrame(() => {
+            btn.blur();
+            stageRef.current?.focus({ preventScroll: true });
+          });
+        }
+      }}
       style={{
         height: '100dvh',
         maxHeight: '100dvh',
@@ -869,10 +985,14 @@ export function WatchPage() {
     >
       {/* Top Overlay Header matching 13_player_hud_controls.png */}
       {(!activeDirectUrl || hudVisible || locked) && (
-        <header className="player-hud-top" style={!activeDirectUrl ? { position: 'relative', background: 'rgba(6, 10, 20, 0.92)' } : undefined}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0, flex: '1 1 200px' }}>
+        <header className={`player-hud-top ${!activeDirectUrl ? 'player-hud-embed-bar' : ''}`}>
+          <div className="player-hud-left">
             {!locked && (
-              <button className="circle-icon-btn" style={{ flexShrink: 0 }} onClick={() => navigate(-1)} aria-label="Back">
+              <button
+                className="circle-icon-btn player-hud-icon-btn"
+                onClick={() => (location.key !== 'default' ? navigate(-1) : navigate('/'))}
+                aria-label="Back"
+              >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
                   <polyline points="15,18 9,12 15,6" />
                 </svg>
@@ -889,19 +1009,19 @@ export function WatchPage() {
                     : ` • S${season}:E${episode}`
                   : ''}
               </div>
-              <div style={{ fontSize: '0.73rem', color: 'var(--text-muted)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+              <div className="player-subtitle-line">
                 {resolution
-                  ? `${resolution.serverName} • ${resolution.mode === 'direct' ? 'Direct Stream' : 'Embedded Player'}`
+                  ? `${resolution.serverName} • ${resolution.mode === 'direct' ? 'Direct Stream' : 'Embedded'}`
                   : 'Resolving stream...'}
                 {effectiveVideoEnhanceMode !== 'OFF' && !glFallbackReason ? ` • ${activeVideoPreset.title}` : ''}
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+          <div className="player-hud-right">
             {!locked && isSeries && (
-              <div className="pill-btn" style={{ padding: '4px 8px', background: 'rgba(10, 18, 34, 0.78)', fontSize: '0.76rem' }}>
-                <button disabled={episode <= 1} onClick={() => goEpisodeStep(-1)} style={{ fontSize: '0.74rem', padding: '2px 5px' }}>
+              <div className="pill-btn player-ep-pill" style={{ padding: '4px 10px', background: 'rgba(10, 18, 34, 0.78)', fontSize: '0.76rem', minHeight: 40 }}>
+                <button disabled={episode <= 1} onClick={() => goEpisodeStep(-1)} style={{ fontSize: '0.74rem', padding: '4px 6px' }}>
                   Prev
                 </button>
                 <span style={{ color: 'var(--stroke-subtle)' }}>|</span>
@@ -913,20 +1033,42 @@ export function WatchPage() {
                     : `S${season}:E${episode}`}
                 </span>
                 <span style={{ color: 'var(--stroke-subtle)' }}>|</span>
-                <button onClick={() => goEpisodeStep(1)} style={{ fontSize: '0.74rem', padding: '2px 5px' }}>
+                <button onClick={() => goEpisodeStep(1)} style={{ fontSize: '0.74rem', padding: '4px 6px' }}>
                   Next
                 </button>
               </div>
             )}
 
             {!locked && (
-              <button className="circle-icon-btn" style={{ width: 34, height: 34 }} onClick={() => setShowShortcutsModal(true)} aria-label="Keyboard shortcuts" title="Keyboard Shortcuts (?)">
-                <span style={{ fontWeight: 800, fontSize: '0.88rem' }}>?</span>
+              <button
+                className="circle-icon-btn player-hud-icon-btn player-desktop-only-btn"
+                onClick={() => setShowShortcutsModal(true)}
+                aria-label="Keyboard shortcuts"
+                title="Keyboard Shortcuts (?)"
+              >
+                <span style={{ fontWeight: 800, fontSize: '0.9rem' }}>?</span>
+              </button>
+            )}
+
+            {!locked && (
+              <button
+                className="circle-icon-btn player-hud-icon-btn"
+                onClick={() => {
+                  setReloadNonce((n) => n + 1);
+                  showOsd('Reloading stream...');
+                }}
+                aria-label="Reload stream"
+                title="Reload Stream"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                  <polyline points="23 4 23 10 17 10" />
+                  <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                </svg>
               </button>
             )}
 
             {!locked && activeDirectUrl && (
-              <button className="circle-icon-btn" style={{ width: 34, height: 34 }} onClick={() => openDrawerTab('SOURCES')} aria-label="Player Settings" title="Settings & Servers">
+              <button className="circle-icon-btn player-hud-icon-btn" onClick={() => openDrawerTab('SOURCES')} aria-label="Player Settings" title="Settings & Servers">
                 <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="12" cy="12" r="3" />
                   <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
@@ -936,11 +1078,61 @@ export function WatchPage() {
 
             {!locked && !activeDirectUrl && (
               <>
-                <button className="pill-btn" style={{ padding: '6px 12px', fontSize: '0.78rem' }} onClick={() => void toggleFullscreen()}>
-                  {cinemaLandscape ? 'Exit Cinema' : 'Fullscreen'}
+                {quickServerOptions.length > 1 && (
+                  <div className="player-quick-server-select">
+                    <GlassPopoverSelect
+                      ariaLabel="Quick switch streaming server"
+                      labelPrefix="Server"
+                      value={isManualServerPinned ? selectedServer : '__AUTO__'}
+                      onChange={(val) => {
+                        if (val === '__AUTO__') {
+                          setFailedServers([]);
+                          setSelectedServer('');
+                          setAutoRouteOverride(true);
+                          setForceEmbed(true);
+                        } else {
+                          const targetSrv = visibleQuickServers.find((s) => s.name === val);
+                          setSelectedServer(val);
+                          setAutoRouteOverride(false);
+                          setForceEmbed(Boolean(targetSrv?.requiresInWebViewPlayback ?? true));
+                        }
+                      }}
+                      options={quickServerOptions}
+                      style={{ minHeight: 40, padding: '6px 12px', fontSize: '0.8rem' }}
+                    />
+                  </div>
+                )}
+                <button
+                  className="circle-icon-btn player-hud-icon-btn"
+                  onClick={() => void toggleFullscreen()}
+                  aria-label={cinemaLandscape ? 'Exit Cinema Fullscreen' : 'Enter Fullscreen'}
+                  title={cinemaLandscape ? 'Exit Cinema (F)' : 'Fullscreen (F)'}
+                >
+                  {cinemaLandscape ? (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <polyline points="4 14 10 14 10 20" />
+                      <polyline points="20 10 14 10 14 4" />
+                      <line x1="14" y1="10" x2="21" y2="3" />
+                      <line x1="3" y1="21" x2="10" y2="14" />
+                    </svg>
+                  ) : (
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">
+                      <polyline points="15 3 21 3 21 9" />
+                      <polyline points="9 21 3 21 3 15" />
+                      <line x1="21" y1="3" x2="14" y2="10" />
+                      <line x1="3" y1="21" x2="10" y2="14" />
+                    </svg>
+                  )}
                 </button>
-                <button className="pill-btn active" style={{ padding: '6px 12px', fontSize: '0.78rem' }} onClick={() => openDrawerTab('SOURCES')}>
-                  Settings &amp; Servers
+                <button
+                  className="pill-btn active player-hud-servers-btn"
+                  onClick={() => openDrawerTab('SOURCES')}
+                >
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
+                    <rect x="2" y="3" width="20" height="7" rx="2" />
+                    <rect x="2" y="14" width="20" height="7" rx="2" />
+                  </svg>
+                  <span>Servers</span>
                 </button>
               </>
             )}
@@ -980,8 +1172,28 @@ export function WatchPage() {
         }}
       >
         {loading && (
-          <div style={{ color: 'var(--text-muted)', padding: 24 }}>
-            Connecting to streaming sources...
+          <div className="player-loading-stage">
+            {stageBackdrop && (
+              <img
+                src={stageBackdrop}
+                alt=""
+                aria-hidden="true"
+                className="player-loading-backdrop"
+                referrerPolicy="no-referrer"
+              />
+            )}
+            <div className="player-loading-card">
+              <svg className="hud-spinner" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="var(--accent-cyan)" strokeWidth="2.5">
+                <circle cx="12" cy="12" r="9" strokeOpacity="0.22" />
+                <path d="M21 12a9 9 0 0 0-9-9" strokeLinecap="round" />
+              </svg>
+              <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>
+                Connecting to {effectiveServer || 'streaming sources'}...
+              </div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                Switch servers any time from the top bar
+              </div>
+            </div>
           </div>
         )}
 
@@ -1162,22 +1374,88 @@ export function WatchPage() {
         )}
 
         {!loading && !errorMsg && !activeDirectUrl && safeEmbed && (
-          <iframe
-            src={resolution!.embedUrl}
-            title={media?.title || 'Embedded player'}
-            allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
-            allowFullScreen
-            referrerPolicy="no-referrer"
-            style={{
-              position: 'absolute',
-              inset: 0,
-              width: '100%',
-              height: '100%',
-              display: 'block',
-              border: 'none',
-              background: '#000'
-            }}
-          />
+          <>
+            <iframe
+              key={`${resolution!.embedUrl}-${reloadNonce}`}
+              src={resolution!.embedUrl}
+              title={media?.title || 'Embedded player'}
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+              allowFullScreen
+              referrerPolicy="no-referrer"
+              onError={() => {
+                if (!isManualServerPinned) {
+                  advanceToNextServer('Auto failover');
+                }
+              }}
+              style={{
+                position: 'absolute',
+                inset: 0,
+                width: '100%',
+                height: '100%',
+                display: 'block',
+                border: 'none',
+                background: '#000'
+              }}
+            />
+            {showNextServerHint && visibleQuickServers.length > 1 && !locked && (
+              <div
+                style={{
+                  position: 'absolute',
+                  right: 14,
+                  bottom: 14,
+                  zIndex: 35,
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 6,
+                  padding: '6px 10px 6px 14px',
+                  borderRadius: 999,
+                  background: 'rgba(10, 16, 30, 0.9)',
+                  border: '1px solid rgba(25, 198, 230, 0.45)',
+                  boxShadow: '0 8px 24px rgba(0,0,0,0.5)'
+                }}
+              >
+                <button
+                  type="button"
+                  onClick={() => advanceToNextServer('Switched server')}
+                  style={{ color: 'var(--accent-cyan)', fontWeight: 700, fontSize: '0.78rem' }}
+                >
+                  Not loading? Next Server
+                </button>
+                <button
+                  type="button"
+                  aria-label="Dismiss server switch hint"
+                  onClick={() => setShowNextServerHint(false)}
+                  style={{ color: 'var(--text-muted)', fontSize: '0.82rem', padding: '2px 6px' }}
+                >
+                  x
+                </button>
+              </div>
+            )}
+            {seekBadge && (
+              <div
+                role="status"
+                aria-live="polite"
+                style={{
+                  position: 'absolute',
+                  top: 16,
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  background: 'rgba(6, 10, 20, 0.88)',
+                  border: '1px solid rgba(25, 198, 230, 0.38)',
+                  color: '#eef3fb',
+                  padding: '8px 16px',
+                  borderRadius: 999,
+                  fontSize: '0.85rem',
+                  fontWeight: 700,
+                  zIndex: 35,
+                  pointerEvents: 'none',
+                  boxShadow: '0 6px 20px rgba(0, 0, 0, 0.55)'
+                }}
+              >
+                {seekBadge}
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -1296,9 +1574,10 @@ export function WatchPage() {
         onSelectSubtitle={(sub) => setActiveSubtitleUrl(sub?.url ?? null)}
         servers={resolution?.availableServers ?? []}
         activeServerName={resolution?.serverName || effectiveServer}
-        userPinnedServer={Boolean(effectiveServer)}
+        userPinnedServer={isManualServerPinned}
         playbackMode={resolution?.mode || 'embed'}
         onSelectServer={(name, requireEmbed) => {
+          if (!name) setFailedServers([]);
           setSelectedServer(name);
           setAutoRouteOverride(!name);
           setForceEmbed(Boolean(requireEmbed));

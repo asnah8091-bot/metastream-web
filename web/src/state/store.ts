@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import {
   VIDEO_ENHANCE_PRESETS,
+  dedupeWatchHistoryEntries,
   type AppStateBackup,
   type AudioEnhancePresetId,
   type CustomPlaylist,
@@ -104,7 +105,7 @@ export function loadStoreState(): StoreState {
       watchLater: Array.isArray(parsed.watchLater) ? parsed.watchLater : [],
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
       playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
-      watchHistory: Array.isArray(parsed.watchHistory) ? parsed.watchHistory : [],
+      watchHistory: Array.isArray(parsed.watchHistory) ? dedupeWatchHistoryEntries(parsed.watchHistory) : [],
       reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
       recentSearches: Array.isArray(parsed.recentSearches) ? parsed.recentSearches : []
     };
@@ -244,18 +245,9 @@ export function clearRecentSearches(): StoreState {
 
 export function upsertWatchHistory(entry: WatchHistoryEntry): StoreState {
   const cur = loadStoreState();
-  const entryId = entry.tmdbId || entry.mediaId;
-  const entryType = String(entry.mediaType).toUpperCase();
-  const filtered = cur.watchHistory.filter(
-    (h) => !(
-      (h.tmdbId || h.mediaId) === entryId &&
-      (h.aniListId || 0) === (entry.aniListId || 0) &&
-      String(h.mediaType).toUpperCase() === entryType
-    )
-  );
   return saveStoreState({
     ...cur,
-    watchHistory: [entry, ...filtered].slice(0, 80)
+    watchHistory: dedupeWatchHistoryEntries([entry, ...cur.watchHistory]).slice(0, 80)
   });
 }
 
@@ -295,7 +287,7 @@ export function importAppBackupJson(rawJson: string): StoreState {
     watchLater: Array.isArray(parsed.watchLater) ? parsed.watchLater : [],
     favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
     playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],
-    watchHistory: Array.isArray(parsed.watchHistory) ? parsed.watchHistory : [],
+    watchHistory: Array.isArray(parsed.watchHistory) ? dedupeWatchHistoryEntries(parsed.watchHistory) : [],
     reminders: Array.isArray(parsed.reminders) ? parsed.reminders : [],
     recentSearches: Array.isArray((parsed as Partial<StoreState>).recentSearches)
       ? (parsed as Partial<StoreState>).recentSearches!

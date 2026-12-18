@@ -3,6 +3,7 @@ import type {
   CalendarEntry,
   CalendarRow,
   MediaItem,
+  SortOption,
   TorrentHealth
 } from './models.js';
 
@@ -45,6 +46,80 @@ function normalizeMediaType(mediaType?: string | null): 'MOVIE' | 'TV' | 'ANIME'
   if (upper === 'TV' || upper === 'SERIES') return 'TV';
   if (upper === 'ANIME') return 'ANIME';
   return 'MOVIE';
+}
+
+export const RECENTLY_ADDED_DAYS = 6;
+
+export function isUpcomingMedia(
+  item: { releaseDate?: string | null },
+  referenceNowMs: number = Date.now()
+): boolean {
+  const releaseMs = parseIsoUtcMs(item.releaseDate);
+  if (releaseMs === null) return false;
+  const todayUtcMs = Date.parse(`${formatUtcIso(referenceNowMs)}T00:00:00Z`);
+  return releaseMs > todayUtcMs;
+}
+
+export function isOngoingSeriesItem(
+  item: {
+    mediaType?: string | null;
+    releaseDate?: string | null;
+    status?: string | null;
+    nextEpisodeAirDate?: string | null;
+    isOngoing?: boolean;
+  },
+  referenceNowMs: number = Date.now()
+): boolean {
+  const normType = normalizeMediaType(item.mediaType);
+  if (normType === 'MOVIE' || isUpcomingMedia(item, referenceNowMs)) return false;
+  const s = (item.status ?? '').trim().toLowerCase();
+  if (s === 'ended' || s === 'canceled' || s === 'cancelled' || s === 'finished') {
+    return false;
+  }
+  if (item.isOngoing) return true;
+  if (s === 'ongoing' || s === 'releasing' || s === 'currently airing') return true;
+  if (item.nextEpisodeAirDate && item.nextEpisodeAirDate.trim().length > 0) return true;
+  if (s === 'returning series') {
+    const releaseMs = parseIsoUtcMs(item.releaseDate);
+    if (releaseMs !== null) {
+      const todayUtcMs = Date.parse(`${formatUtcIso(referenceNowMs)}T00:00:00Z`);
+      const days = Math.floor((todayUtcMs - releaseMs) / ONE_DAY_MS);
+      return days >= 0 && days <= 30;
+    }
+  }
+  return false;
+}
+
+export function isRecentlyAddedItem(
+  item: {
+    mediaType?: string | null;
+    releaseDate?: string | null;
+    latestEpisodeAirDate?: string | null;
+  },
+  referenceNowMs: number = Date.now(),
+  windowDays: number = RECENTLY_ADDED_DAYS
+): boolean {
+  if (isUpcomingMedia(item, referenceNowMs)) return false;
+  const todayUtcMs = Date.parse(`${formatUtcIso(referenceNowMs)}T00:00:00Z`);
+  const isWithinWindow = (dateStr?: string | null): boolean => {
+    const ms = parseIsoUtcMs(dateStr);
+    if (ms === null) return false;
+    const days = Math.floor((todayUtcMs - ms) / ONE_DAY_MS);
+    return days >= 0 && days <= windowDays;
+  };
+  if (isWithinWindow(item.releaseDate)) return true;
+  return normalizeMediaType(item.mediaType) !== 'MOVIE' && isWithinWindow(item.latestEpisodeAirDate);
+}
+
+export function formatReleaseDisplayDate(raw?: string | null): string {
+  const ms = parseIsoUtcMs(raw);
+  if (ms === null) return '';
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC'
+  }).format(new Date(ms));
 }
 
 export function isCamQuality(
@@ -230,4 +305,116 @@ export function buildServerUrl(
     .replace(/\{malId\}/g, String(params.malId ?? params.id ?? ''))
     .replace(/\{season\}/g, String(params.season ?? 1))
     .replace(/\{ep\}/g, String(params.ep ?? 1));
+}
+
+export function parseCommaSeparatedYears(rawYear: unknown, rawYears: unknown, maxYears: number = 6): number[] {
+  const combined = [String(rawYears ?? ''), String(rawYear ?? '')]
+    .join(',')
+    .split(',')
+    .map((s) => Number(s.trim()))
+    .filter((n) => Number.isInteger(n) && n >= 1900 && n <= 2100);
+  return Array.from(new Set(combined)).sort((a, b) => b - a).slice(0, maxYears);
+}
+
+export function mergeMultiYearResults(perYearLists: MediaItem[][], sort: SortOption = 'POPULAR'): MediaItem[] {
+  const seen = new Set<string>();
+  const keyOf = (item: MediaItem) =>
+    `${item.mediaType}:${item.tmdbId > 0 ? item.tmdbId : (item.aniListId || item.id || item.title)}`;
+
+  if (sort === 'LATEST') {
+    return perYearLists
+      .flat()
+      .filter((item) => {
+        const k = keyOf(item);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      })
+      .sort((a, b) => (b.releaseDate ?? '').localeCompare(a.releaseDate ?? ''));
+  }
+
+  if (sort === 'TOP_RATED') {
+    return perYearLists
+      .flat()
+      .filter((item) => {
+        const k = keyOf(item);
+        if (seen.has(k)) return false;
+        seen.add(k);
+        return true;
+      })
+      .sort((a, b) => (b.voteAverage ?? 0) - (a.voteAverage ?? 0));
+  }
+
+  const maxLen = Math.max(0, ...perYearLists.map((list) => list.length));
+  const interleaved: MediaItem[] = [];
+  for (let i = 0; i < maxLen; i++) {
+    for (const list of perYearLists) {
+      const item = list[i];
+      if (!item) continue;
+      const k = keyOf(item);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      interleaved.push(item);
+    }
+  }
+  return interleaved;
+}
+
+export function getServerCapabilityTag(
+  name: string,
+  primaryDomain: string,
+  isAnime = false
+): string {
+  const lowerName = name.toLowerCase();
+  const domain = primaryDomain.toLowerCase();
+  if (isAnime) {
+    return lowerName.includes('(dub)') ? 'Dub' : 'Japanese';
+  }
+  if (domain.includes('vidsrc') || lowerName.includes('multi')) return 'Multi-Audio';
+  if (domain.includes('vidlink')) return 'Fast DASH';
+  if (domain.includes('vidplay')) return 'Fast HLS';
+  if (domain.includes('autoembed') || domain.includes('smashystream')) return 'Fast';
+  if (domain.includes('megacloud') || domain.includes('keepfast.st')) return 'HD Stream';
+  if (domain.includes('vidy.st') || domain.includes('vivarium.st')) return 'Multi-Host';
+  if (domain.includes('filemoon') || domain.includes('mp4upload')) return 'Backup';
+  return 'Embed';
+}
+
+export function dedupeWatchHistoryEntries<
+  T extends {
+    mediaId: number;
+    tmdbId: number;
+    aniListId?: number;
+    mediaType?: string;
+    title?: string;
+    seasonNumber?: number;
+    episodeNumber?: number;
+    updatedAt?: number;
+  }
+>(entries: T[]): T[] {
+  const result: T[] = [];
+  const seenKeys: Array<{ tmdbId: number; aniListId: number; mediaId: number; normTitle: string; isSeries: boolean }> = [];
+
+  for (const item of entries) {
+    const tmdbId = Number(item.tmdbId) || 0;
+    const aniListId = Number(item.aniListId) || 0;
+    const mediaId = Number(item.mediaId) || 0;
+    const normTitle = (item.title ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+    const upperType = String(item.mediaType ?? 'MOVIE').toUpperCase();
+    const isSeries = upperType !== 'MOVIE' || (item.seasonNumber ?? 0) > 0 || (item.episodeNumber ?? 0) > 0;
+
+    const already = seenKeys.some((prev) => {
+      if (tmdbId > 0 && prev.tmdbId > 0 && tmdbId === prev.tmdbId) return true;
+      if (aniListId > 0 && prev.aniListId > 0 && aniListId === prev.aniListId) return true;
+      if (mediaId > 0 && prev.mediaId === mediaId && isSeries === prev.isSeries) return true;
+      if (isSeries && prev.isSeries && normTitle.length >= 3 && normTitle === prev.normTitle) return true;
+      return false;
+    });
+
+    if (!already) {
+      seenKeys.push({ tmdbId, aniListId, mediaId, normTitle, isSeries });
+      result.push(item);
+    }
+  }
+  return result;
 }

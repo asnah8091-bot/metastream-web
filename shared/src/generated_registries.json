@@ -155,6 +155,14 @@
       "template": "https://{domain}/embed/tmdb-movie-{id}"
     },
     {
+      "name": "KeepFast",
+      "primaryDomain": "keepfast.st",
+      "fallbackDomains": ["keepfast.st"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/embed/movie/{id}"
+    },
+    {
       "name": "VidSrc PM",
       "primaryDomain": "vidsrc.pm",
       "fallbackDomains": ["vidsrc.net"],

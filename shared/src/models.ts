@@ -24,6 +24,7 @@ export interface MediaItem {
   originCountry?: string[];
   isOngoing?: boolean;
   nextEpisodeAirDate?: string;
+  latestEpisodeAirDate?: string;
   status?: string;
   certification?: string;
   quality?: string;

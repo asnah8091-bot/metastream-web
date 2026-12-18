@@ -4,10 +4,10 @@ import { FloatingDock } from './components/FloatingDock';
 import { CalendarPage } from './pages/CalendarPage';
 import { CategoryBrowsePage } from './pages/CategoryBrowsePage';
 import { DiscoverPage } from './pages/DiscoverPage';
+import { LegalPage } from './pages/LegalPage';
 import { MediaDetailPage } from './pages/MediaDetailPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { SearchPage } from './pages/SearchPage';
-import { SettingsPage } from './pages/SettingsPage';
 import { WatchLaterPage } from './pages/WatchLaterPage';
 import { WatchPage } from './pages/WatchPage';
 import { initInstallPromptCapture, showLocalEpisodeNotification } from './services/installAndNotify';
@@ -28,7 +28,8 @@ function AppShell() {
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/watch-later" element={<WatchLaterPage />} />
           <Route path="/profile" element={<ProfilePage />} />
-          <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/settings" element={<ProfilePage />} />
+          <Route path="/legal" element={<LegalPage />} />
           <Route path="/watch/:type/:id" element={<WatchPage />} />
         </Routes>
       </div>

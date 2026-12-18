@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { useEffect, useRef, useState } from 'react';
+import { Link, useLocation } from 'react-router-dom';
 import {
   ANIME_GENRES,
   SEARCH_GENRES,
@@ -8,6 +8,7 @@ import {
   type TorrentCategory,
   type TorrentItem
 } from '@metaserch/shared';
+import { GlassPopoverSelect } from '../components/GlassPopoverSelect';
 import { MediaCard } from '../components/MediaCard';
 import { SegmentedPillTabs } from '../components/SegmentedPillTabs';
 import { apiClient } from '../services/apiClient';
@@ -25,6 +26,8 @@ type SearchChipFilter = 'ALL' | 'HIGH_RATED' | 'RECENT' | 'RELEASED' | '4K' | 'U
 
 export function SearchPage() {
   const store = useAppStore();
+  const location = useLocation();
+  const searchInputRef = useRef<HTMLInputElement | null>(null);
   const [query, setQuery] = useState('');
   const [debouncedQuery, setDebouncedQuery] = useState('');
   const [tab, setTab] = useState<SearchTab>('ALL');
@@ -36,6 +39,14 @@ export function SearchPage() {
   const [torrentResults, setTorrentResults] = useState<TorrentItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    searchInputRef.current?.focus();
+    const frameId = window.requestAnimationFrame(() => {
+      searchInputRef.current?.focus();
+    });
+    return () => window.cancelAnimationFrame(frameId);
+  }, [location.key]);
 
   useEffect(() => {
     apiClient
@@ -55,12 +66,17 @@ export function SearchPage() {
     const t = window.setTimeout(() => {
       const cleaned = query.trim();
       setDebouncedQuery(cleaned);
-      if (cleaned.length >= 2) {
-        addRecentSearch(cleaned);
-      }
     }, 340);
     return () => window.clearTimeout(t);
   }, [query]);
+
+  const commitSearchTerm = (raw: string) => {
+    const cleaned = raw.trim();
+    if (cleaned.length >= 2) {
+      addRecentSearch(cleaned);
+    }
+    setDebouncedQuery(cleaned);
+  };
 
   useEffect(() => {
     if (!debouncedQuery) {
@@ -132,12 +148,17 @@ export function SearchPage() {
 
   return (
     <main className="page-container" style={{ paddingTop: 'calc(14px + var(--safe-top))' }}>
-      <div
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          commitSearchTerm(query);
+        }}
         style={{
           display: 'flex',
           alignItems: 'center',
           gap: 10,
-          padding: '6px 14px',
+          minHeight: 48,
+          padding: '4px 14px',
           borderRadius: '999px',
           background: '#111b2e',
           border: '1px solid var(--stroke-subtle)',
@@ -149,7 +170,9 @@ export function SearchPage() {
           <line x1="20" y1="20" x2="16.2" y2="16.2" />
         </svg>
         <input
-          type="text"
+          ref={searchInputRef}
+          autoFocus
+          type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={tab === 'TORRENTS' ? 'Search magnets (YTS, Nyaa, PirateBay)...' : 'Search movies, shows, anime...'}
@@ -157,6 +180,7 @@ export function SearchPage() {
           style={{
             flex: 1,
             minWidth: 0,
+            minHeight: 38,
             border: 'none',
             outline: 'none',
             background: 'transparent',
@@ -166,9 +190,13 @@ export function SearchPage() {
         />
         {query && (
           <button
+            type="button"
             className="circle-icon-btn"
-            style={{ width: 28, height: 28, flexShrink: 0 }}
-            onClick={() => setQuery('')}
+            style={{ width: 34, height: 34, flexShrink: 0 }}
+            onClick={() => {
+              setQuery('');
+              searchInputRef.current?.focus();
+            }}
             aria-label="Clear search"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4">
@@ -177,7 +205,7 @@ export function SearchPage() {
             </svg>
           </button>
         )}
-      </div>
+      </form>
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
         <div className="horiz-chips-scroll" style={{ flex: 1, minWidth: 0 }}>
@@ -197,17 +225,17 @@ export function SearchPage() {
           />
         </div>
 
-        <select
-          aria-label="Sort search results"
+        <GlassPopoverSelect
+          ariaLabel="Sort search results"
           value={sortBy}
-          onChange={(e) => setSortBy(e.target.value as 'POPULAR' | 'RATING' | 'LATEST')}
-          className="pill-btn"
+          onChange={(val) => setSortBy(val as 'POPULAR' | 'RATING' | 'LATEST')}
+          options={[
+            { value: 'POPULAR', label: 'Popular' },
+            { value: 'RATING', label: 'Top Rated' },
+            { value: 'LATEST', label: 'Newest' }
+          ]}
           style={{ flexShrink: 0, padding: '6px 12px', fontSize: '0.82rem' }}
-        >
-          <option value="POPULAR" style={{ background: '#101B2E' }}>Popular</option>
-          <option value="RATING" style={{ background: '#101B2E' }}>Top Rated</option>
-          <option value="LATEST" style={{ background: '#101B2E' }}>Newest</option>
-        </select>
+        />
       </div>
 
       {tab !== 'TORRENTS' && (
@@ -348,7 +376,7 @@ export function SearchPage() {
                 const typeLabel = String(item.mediaType).toUpperCase();
                 return (
                   <div key={`${item.mediaType}-${targetId}`} className="surface-card" style={{ padding: 11, display: 'flex', gap: 11, alignItems: 'center', minWidth: 0, width: '100%' }}>
-                    <Link to={`/detail/${typePath}/${targetId}`} state={{ mediaItem: item }} style={{ display: 'block', width: 'clamp(68px, 19vw, 82px)', aspectRatio: '2 / 3', borderRadius: 10, overflow: 'hidden', background: 'var(--surface-secondary)', flexShrink: 0 }}>
+                    <Link to={`/detail/${typePath}/${targetId}`} state={{ mediaItem: item }} style={{ display: 'block', width: 'clamp(84px, 22vw, 102px)', aspectRatio: '2 / 3', borderRadius: 10, overflow: 'hidden', background: 'var(--surface-secondary)', flexShrink: 0 }}>
                       {item.posterUrl && <img src={item.posterUrl} alt={item.title} referrerPolicy="no-referrer" loading="lazy" style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }} />}
                     </Link>
                     <div style={{ flex: 1, minWidth: 0 }}>
@@ -371,11 +399,19 @@ export function SearchPage() {
                         {item.overview}
                       </p>
                       <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(0, 1fr)', gap: 6 }}>
-                        <Link to={`/detail/${typePath}/${targetId}`} state={{ mediaItem: item }} className="pill-btn primary" style={{ padding: '7px 10px' }}>
+                        <Link
+                          to={`/detail/${typePath}/${targetId}`}
+                          state={{ mediaItem: item }}
+                          className="pill-btn primary"
+                          style={{ padding: '7px 10px', minHeight: 40 }}
+                          onClick={() => {
+                            if (debouncedQuery.length >= 2) addRecentSearch(debouncedQuery);
+                          }}
+                        >
                           <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><polygon points="6,4 20,12 6,20" /></svg>
                           Open
                         </Link>
-                        <button className={`pill-btn ${saved ? 'active' : ''}`} style={{ padding: '7px 10px' }} onClick={() => toggleWatchLaterItem(item)}>
+                        <button className={`pill-btn ${saved ? 'active' : ''}`} style={{ padding: '7px 10px', minHeight: 40 }} onClick={() => toggleWatchLaterItem(item)}>
                           {saved ? 'Saved' : 'Save'}
                         </button>
                       </div>

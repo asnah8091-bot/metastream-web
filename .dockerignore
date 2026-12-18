@@ -1,0 +1,13 @@
+node_modules
+**/node_modules
+dist
+**/dist
+dev-dist
+**/dev-dist
+.vite
+coverage
+.git
+.env
+server/.env
+*.log
+.DS_Store

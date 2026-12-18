@@ -1,16 +1,24 @@
-import { useState } from 'react';
+import { useState, type ChangeEvent } from 'react';
 import { Link } from 'react-router-dom';
 import {
+  ANIME_SERVERS,
   AUDIO_ENHANCE_PRESETS,
+  CONTENT_COUNTRIES,
+  CONTENT_LANGUAGES,
+  STREAM_SERVERS,
   SUBTITLE_STYLE_PRESETS,
   VIDEO_ENHANCE_PRESETS,
   type AudioEnhancePresetId,
   type VideoEnhancePresetId
 } from '@metaserch/shared';
+import { GlassPopoverSelect } from '../components/GlassPopoverSelect';
+import { SeeAllLink } from '../components/MediaRail';
 import { requestEpisodeNotificationPermission } from '../services/installAndNotify';
 import {
   applyAudioPreset,
   applyVideoPreset,
+  exportAppBackupJson,
+  importAppBackupJson,
   saveStoreState,
   setDisplayName,
   updatePreferences,
@@ -23,6 +31,7 @@ export function ProfilePage() {
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(store.displayName);
   const [copiedId, setCopiedId] = useState(false);
+  const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
   const initials = store.displayName
     .split(/\s+/)
@@ -33,17 +42,46 @@ export function ProfilePage() {
 
   const savedTotal = store.watchLater.length + store.favorites.length;
 
+  const handleDownloadBackup = () => {
+    const json = exportAppBackupJson();
+    const blob = new Blob([json], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `metaserch-backup-${prefs.userId}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatusMessage('Exported MetaSerch JSON backup.');
+  };
+
+  const handleImportBackup = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      importAppBackupJson(text);
+      setStatusMessage('Imported backup and restored watch lists, history, and preferences.');
+    } catch (err) {
+      setStatusMessage(`Import failed: ${(err as Error).message}`);
+    } finally {
+      e.target.value = '';
+    }
+  };
+
   return (
     <main className="page-container page-medium" style={{ paddingTop: 'calc(18px + var(--safe-top))' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 16 }}>
-        <div>
-          <h1 style={{ margin: 0, fontSize: '1.65rem', fontWeight: 900 }}>Profile</h1>
-          <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: 4 }}>
-            Your profile ID, watch history, reminders &amp; playback controls
-          </div>
+      <div style={{ marginBottom: 16 }}>
+        <h1 style={{ margin: 0, fontSize: '1.65rem', fontWeight: 900 }}>Profile &amp; Settings</h1>
+        <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', marginTop: 4 }}>
+          Your profile ID, watch history, catalog, playback, backup &amp; legal preferences
         </div>
-        <Link to="/settings" className="pill-btn">Full Settings</Link>
       </div>
+
+      {statusMessage && (
+        <div className="surface-card" style={{ padding: 12, marginBottom: 16, borderColor: 'var(--accent-cyan)' }}>
+          {statusMessage}
+        </div>
+      )}
 
       <section className="surface-card" style={{ padding: 18, marginBottom: 22 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
@@ -146,21 +184,29 @@ export function ProfilePage() {
         </div>
       </section>
 
-      {store.watchHistory.length > 0 && (
-        <section className="rail-section">
-          <div className="rail-header">
-            <div className="rail-title-block">
-              <span className="section-accent-bar" />
-              <h2 className="rail-title">Continue Watching</h2>
-            </div>
-            <button
-              className="see-all-link"
-              style={{ color: 'var(--accent-red)' }}
-              onClick={() => saveStoreState({ ...store, watchHistory: [] })}
-            >
-              Clear
-            </button>
+      <section className="rail-section">
+        <div className="rail-header">
+          <div className="rail-title-block">
+            <span className="section-accent-bar" />
+            <h2 className="rail-title">Continue Watching</h2>
           </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            {store.watchHistory.length > 0 && (
+              <button
+                className="see-all-link"
+                style={{ color: 'var(--accent-red)' }}
+                onClick={() => {
+                  saveStoreState({ ...store, watchHistory: [] });
+                  setStatusMessage('Cleared Continue Watching history.');
+                }}
+              >
+                Clear
+              </button>
+            )}
+            <SeeAllLink to="/watch-later?tab=continue-watching" />
+          </div>
+        </div>
+        {store.watchHistory.length > 0 ? (
           <div className="continue-scroll">
             {store.watchHistory.slice(0, 12).map((h) => {
               const isAniOnly = h.tmdbId <= 0 && Boolean(h.aniListId);
@@ -199,8 +245,12 @@ export function ProfilePage() {
               );
             })}
           </div>
-        </section>
-      )}
+        ) : (
+          <div className="surface-card" style={{ padding: 14, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+            No playback history saved yet. Start watching any movie, show, or anime to resume here.
+          </div>
+        )}
+      </section>
 
       <section className="rail-section">
         <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.08em', marginBottom: 8 }}>
@@ -224,7 +274,13 @@ export function ProfilePage() {
                 Enable browser notifications for saved reminders
               </div>
             </div>
-            <button className="pill-btn" onClick={() => void requestEpisodeNotificationPermission()}>
+            <button
+              className="pill-btn"
+              onClick={async () => {
+                const perm = await requestEpisodeNotificationPermission();
+                setStatusMessage(`Browser notification permission: ${perm}`);
+              }}
+            >
               Enable Alerts
             </button>
           </div>
@@ -233,56 +289,228 @@ export function ProfilePage() {
 
       <section className="rail-section">
         <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.08em', marginBottom: 8 }}>
-          PLAYER SETTINGS
+          CATALOG &amp; LOCALIZATION
         </div>
         <div className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <label className="setting-row">
+          <div className="setting-row">
+            <div style={{ flex: '1 1 160px' }}>
+              <div style={{ fontWeight: 700 }}>Region</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Release dates and regional discovery catalogs</div>
+            </div>
+            <GlassPopoverSelect
+              ariaLabel="Region"
+              columns={2}
+              value={prefs.region}
+              onChange={(val) => updatePreferences({ region: val })}
+              options={CONTENT_COUNTRIES.filter((c) => c.code).map((c) => ({
+                value: c.code,
+                label: `${c.displayName} (${c.code})`
+              }))}
+            />
+          </div>
+
+          <div className="setting-row">
+            <div style={{ flex: '1 1 160px' }}>
+              <div style={{ fontWeight: 700 }}>Default Language Rail</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Preferred language spotlight on Discover</div>
+            </div>
+            <GlassPopoverSelect
+              ariaLabel="Default Language Rail"
+              columns={2}
+              value={prefs.contentLanguage}
+              onChange={(val) => updatePreferences({ contentLanguage: val })}
+              options={CONTENT_LANGUAGES.filter((l) => l.isoCode).map((l) => ({
+                value: l.id,
+                label: l.displayName
+              }))}
+            />
+          </div>
+
+          <label className="setting-toggle-row">
+            <div>
+              <div style={{ fontWeight: 700 }}>Include Adult Results in Search</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Allow mature matches in search queries</div>
+            </div>
+            <span className="toggle-switch">
+              <input
+                type="checkbox"
+                className="toggle-input"
+                checked={prefs.adultFilter}
+                onChange={(e) => updatePreferences({ adultFilter: e.target.checked })}
+              />
+              <span className="toggle-track" aria-hidden="true" />
+            </span>
+          </label>
+        </div>
+      </section>
+
+      <section className="rail-section">
+        <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.08em', marginBottom: 8 }}>
+          STREAMING &amp; PLAYER SETTINGS
+        </div>
+        <div className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 14 }}>
+          <div className="setting-row">
+            <div style={{ flex: '1 1 160px' }}>
+              <div style={{ fontWeight: 700 }}>Preferred Movie/TV Server</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Primary web embed server for movies and series</div>
+            </div>
+            <GlassPopoverSelect
+              ariaLabel="Preferred Movie or TV Server"
+              value={prefs.preferredServer}
+              onChange={(val) => updatePreferences({ preferredServer: val })}
+              options={STREAM_SERVERS.map((s) => ({ value: s.name, label: s.name }))}
+            />
+          </div>
+
+          <div className="setting-row">
+            <div style={{ flex: '1 1 160px' }}>
+              <div style={{ fontWeight: 700 }}>Preferred Anime Server</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Primary web embed server for anime playback</div>
+            </div>
+            <GlassPopoverSelect
+              ariaLabel="Preferred Anime Server"
+              value={prefs.preferredAnimeServer}
+              onChange={(val) => updatePreferences({ preferredAnimeServer: val })}
+              options={ANIME_SERVERS.map((s) => ({ value: s.name, label: s.name }))}
+            />
+          </div>
+
+          <label className="setting-toggle-row">
+            <div>
+              <div style={{ fontWeight: 700 }}>Auto-Skip Intro / Outro</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Automatically skip opening and ending segments</div>
+            </div>
+            <span className="toggle-switch">
+              <input
+                type="checkbox"
+                className="toggle-input"
+                checked={prefs.autoSkipIntro}
+                onChange={(e) => updatePreferences({ autoSkipIntro: e.target.checked })}
+              />
+              <span className="toggle-track" aria-hidden="true" />
+            </span>
+          </label>
+
+          <label className="setting-toggle-row">
+            <div>
+              <div style={{ fontWeight: 700 }}>Auto-Play Next Episode</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Advance automatically when an episode finishes</div>
+            </div>
+            <span className="toggle-switch">
+              <input
+                type="checkbox"
+                className="toggle-input"
+                checked={prefs.autoPlayNext}
+                onChange={(e) => updatePreferences({ autoPlayNext: e.target.checked })}
+              />
+              <span className="toggle-track" aria-hidden="true" />
+            </span>
+          </label>
+
+          <div className="setting-row">
             <div style={{ flex: '1 1 160px' }}>
               <div style={{ fontWeight: 700 }}>Default Video Enhancement</div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Applied automatically when playback starts</div>
             </div>
-            <select
-              className="pill-btn"
+            <GlassPopoverSelect
+              ariaLabel="Default Video Enhancement"
               value={prefs.videoEnhanceMode}
-              onChange={(e) => applyVideoPreset(e.target.value as VideoEnhancePresetId)}
-            >
-              {VIDEO_ENHANCE_PRESETS.map((p) => (
-                <option key={p.id} value={p.id} style={{ background: '#101B2E' }}>{p.title}</option>
-              ))}
-            </select>
+              onChange={(val) => applyVideoPreset(val as VideoEnhancePresetId)}
+              options={VIDEO_ENHANCE_PRESETS.map((p) => ({ value: p.id, label: p.title }))}
+            />
+          </div>
+
+          <label className="setting-toggle-row">
+            <div>
+              <div style={{ fontWeight: 700 }}>Auto Crisp HD below 720p</div>
+              <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Sharpen low-resolution streams automatically</div>
+            </div>
+            <span className="toggle-switch">
+              <input
+                type="checkbox"
+                className="toggle-input"
+                checked={prefs.autoCrispOnLowQuality}
+                onChange={(e) => updatePreferences({ autoCrispOnLowQuality: e.target.checked })}
+              />
+              <span className="toggle-track" aria-hidden="true" />
+            </span>
           </label>
 
-          <label className="setting-row">
+          <div className="setting-row">
             <div style={{ flex: '1 1 160px' }}>
               <div style={{ fontWeight: 700 }}>Default Audio Mode</div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Web Audio DSP voice/loudness/bass curve</div>
             </div>
-            <select
-              className="pill-btn"
+            <GlassPopoverSelect
+              ariaLabel="Default Audio Mode"
               value={prefs.audioEnhanceMode}
-              onChange={(e) => applyAudioPreset(e.target.value as AudioEnhancePresetId)}
-            >
-              {AUDIO_ENHANCE_PRESETS.map((p) => (
-                <option key={p.id} value={p.id} style={{ background: '#101B2E' }}>{p.title}</option>
-              ))}
-            </select>
-          </label>
+              onChange={(val) => applyAudioPreset(val as AudioEnhancePresetId)}
+              options={AUDIO_ENHANCE_PRESETS.map((p) => ({ value: p.id, label: p.title }))}
+            />
+          </div>
 
-          <label className="setting-row">
+          <div className="setting-row">
             <div style={{ flex: '1 1 160px' }}>
               <div style={{ fontWeight: 700 }}>Subtitle Style</div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Appearance preset for VTT captions</div>
             </div>
-            <select
-              className="pill-btn"
+            <GlassPopoverSelect
+              ariaLabel="Subtitle Style"
               value={prefs.subtitlePresetId}
-              onChange={(e) => updatePreferences({ subtitlePresetId: e.target.value })}
-            >
-              {SUBTITLE_STYLE_PRESETS.map((s) => (
-                <option key={s.id} value={s.id} style={{ background: '#101B2E' }}>{s.label}</option>
-              ))}
-            </select>
-          </label>
+              onChange={(val) => updatePreferences({ subtitlePresetId: val })}
+              options={SUBTITLE_STYLE_PRESETS.map((s) => ({ value: s.id, label: s.label }))}
+            />
+          </div>
+        </div>
+      </section>
+
+      <section className="rail-section">
+        <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.08em', marginBottom: 8 }}>
+          DEVICE DATA BACKUP
+        </div>
+        <div className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.84rem', lineHeight: 1.5 }}>
+            On iOS Safari, adding MetaStream to your Home Screen creates an isolated app sandbox. Use Export / Import JSON to move your ID ({prefs.userId}), lists, and watch history cleanly.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+            <button className="pill-btn active" onClick={handleDownloadBackup}>
+              Export JSON Backup
+            </button>
+            <label className="pill-btn" style={{ cursor: 'pointer' }}>
+              Import JSON Backup
+              <input type="file" accept="application/json" style={{ display: 'none' }} onChange={handleImportBackup} />
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <section className="rail-section">
+        <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.08em', marginBottom: 8 }}>
+          LEGAL &amp; ABOUT
+        </div>
+        <div className="surface-card" style={{ overflow: 'hidden' }}>
+          <Link to="/legal?tab=terms" className="profile-legal-row" style={{ borderBottom: '1px solid var(--stroke-subtle)' }}>
+            <div>
+              <div style={{ fontWeight: 700 }}>Terms, Privacy &amp; DMCA Policy</div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                Non-hosting disclaimer, IP exposure notice &amp; copyright takedowns
+              </div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2.2" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </Link>
+          <Link to="/legal?tab=attribution" className="profile-legal-row">
+            <div>
+              <div style={{ fontWeight: 700 }}>About &amp; Metadata Attribution</div>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginTop: 2 }}>
+                TMDB, AniList, open-source player &amp; privacy-first architecture
+              </div>
+            </div>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" strokeWidth="2.2" aria-hidden="true">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </Link>
         </div>
       </section>
     </main>

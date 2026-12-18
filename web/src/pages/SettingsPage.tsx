@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   ANIME_SERVERS,
   AUDIO_ENHANCE_PRESETS,
@@ -11,12 +11,15 @@ import {
   type AudioEnhancePresetId,
   type VideoEnhancePresetId
 } from '@metaserch/shared';
+import { GlassPopoverSelect } from '../components/GlassPopoverSelect';
+import { SeeAllLink } from '../components/MediaRail';
 import { requestEpisodeNotificationPermission } from '../services/installAndNotify';
 import {
   applyAudioPreset,
   applyVideoPreset,
   exportAppBackupJson,
   importAppBackupJson,
+  saveStoreState,
   updatePreferences,
   useAppStore
 } from '../state/store';
@@ -72,31 +75,33 @@ export function SettingsPage() {
 
         <section className="surface-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Catalog &amp; Localization</h2>
-          <label className="setting-row">
+          <div className="setting-row">
             <span>Region</span>
-            <select
-              className="pill-btn"
+            <GlassPopoverSelect
+              ariaLabel="Region"
+              columns={2}
               value={p.region}
-              onChange={(e) => updatePreferences({ region: e.target.value })}
-            >
-              {CONTENT_COUNTRIES.filter((c) => c.code).map((c) => (
-                <option key={c.id} value={c.code} style={{ background: '#101B2E' }}>{c.displayName} ({c.code})</option>
-              ))}
-            </select>
-          </label>
+              onChange={(val) => updatePreferences({ region: val })}
+              options={CONTENT_COUNTRIES.filter((c) => c.code).map((c) => ({
+                value: c.code,
+                label: `${c.displayName} (${c.code})`
+              }))}
+            />
+          </div>
 
-          <label className="setting-row">
+          <div className="setting-row">
             <span>Default Language Rail</span>
-            <select
-              className="pill-btn"
+            <GlassPopoverSelect
+              ariaLabel="Default Language Rail"
+              columns={2}
               value={p.contentLanguage}
-              onChange={(e) => updatePreferences({ contentLanguage: e.target.value })}
-            >
-              {CONTENT_LANGUAGES.filter((l) => l.isoCode).map((l) => (
-                <option key={l.id} value={l.id} style={{ background: '#101B2E' }}>{l.displayName}</option>
-              ))}
-            </select>
-          </label>
+              onChange={(val) => updatePreferences({ contentLanguage: val })}
+              options={CONTENT_LANGUAGES.filter((l) => l.isoCode).map((l) => ({
+                value: l.id,
+                label: l.displayName
+              }))}
+            />
+          </div>
 
           <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <span>Include Adult Results in Search</span>
@@ -110,31 +115,25 @@ export function SettingsPage() {
 
         <section className="surface-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Streaming &amp; Playback</h2>
-          <label className="setting-row">
+          <div className="setting-row">
             <span>Preferred Movie/TV Server</span>
-            <select
-              className="pill-btn"
+            <GlassPopoverSelect
+              ariaLabel="Preferred Movie or TV Server"
               value={p.preferredServer}
-              onChange={(e) => updatePreferences({ preferredServer: e.target.value })}
-            >
-              {STREAM_SERVERS.map((s) => (
-                <option key={s.name} value={s.name} style={{ background: '#101B2E' }}>{s.name}</option>
-              ))}
-            </select>
-          </label>
+              onChange={(val) => updatePreferences({ preferredServer: val })}
+              options={STREAM_SERVERS.map((s) => ({ value: s.name, label: s.name }))}
+            />
+          </div>
 
-          <label className="setting-row">
+          <div className="setting-row">
             <span>Preferred Anime Server</span>
-            <select
-              className="pill-btn"
+            <GlassPopoverSelect
+              ariaLabel="Preferred Anime Server"
               value={p.preferredAnimeServer}
-              onChange={(e) => updatePreferences({ preferredAnimeServer: e.target.value })}
-            >
-              {ANIME_SERVERS.map((s) => (
-                <option key={s.name} value={s.name} style={{ background: '#101B2E' }}>{s.name}</option>
-              ))}
-            </select>
-          </label>
+              onChange={(val) => updatePreferences({ preferredAnimeServer: val })}
+              options={ANIME_SERVERS.map((s) => ({ value: s.name, label: s.name }))}
+            />
+          </div>
 
           <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <span>Auto-Skip Intro / Outro</span>
@@ -157,18 +156,15 @@ export function SettingsPage() {
 
         <section className="surface-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 14 }}>
           <h2 style={{ margin: 0, fontSize: '1.05rem' }}>4K Enhance, Audio &amp; Subtitles</h2>
-          <label className="setting-row">
+          <div className="setting-row">
             <span>Default 4K Video Enhance</span>
-            <select
-              className="pill-btn"
+            <GlassPopoverSelect
+              ariaLabel="Default 4K Video Enhance"
               value={p.videoEnhanceMode}
-              onChange={(e) => applyVideoPreset(e.target.value as VideoEnhancePresetId)}
-            >
-              {VIDEO_ENHANCE_PRESETS.map((preset) => (
-                <option key={preset.id} value={preset.id} style={{ background: '#101B2E' }}>{preset.title}</option>
-              ))}
-            </select>
-          </label>
+              onChange={(val) => applyVideoPreset(val as VideoEnhancePresetId)}
+              options={VIDEO_ENHANCE_PRESETS.map((preset) => ({ value: preset.id, label: preset.title }))}
+            />
+          </div>
 
           <label style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
             <span>Auto Crisp HD below 720p</span>
@@ -179,31 +175,51 @@ export function SettingsPage() {
             />
           </label>
 
-          <label className="setting-row">
+          <div className="setting-row">
             <span>Default Audio Mode</span>
-            <select
-              className="pill-btn"
+            <GlassPopoverSelect
+              ariaLabel="Default Audio Mode"
               value={p.audioEnhanceMode}
-              onChange={(e) => applyAudioPreset(e.target.value as AudioEnhancePresetId)}
-            >
-              {AUDIO_ENHANCE_PRESETS.map((preset) => (
-                <option key={preset.id} value={preset.id} style={{ background: '#101B2E' }}>{preset.title}</option>
-              ))}
-            </select>
-          </label>
+              onChange={(val) => applyAudioPreset(val as AudioEnhancePresetId)}
+              options={AUDIO_ENHANCE_PRESETS.map((preset) => ({ value: preset.id, label: preset.title }))}
+            />
+          </div>
 
-          <label className="setting-row">
+          <div className="setting-row">
             <span>Subtitle Style</span>
-            <select
-              className="pill-btn"
+            <GlassPopoverSelect
+              ariaLabel="Subtitle Style"
               value={p.subtitlePresetId}
-              onChange={(e) => updatePreferences({ subtitlePresetId: e.target.value })}
-            >
-              {SUBTITLE_STYLE_PRESETS.map((sub) => (
-                <option key={sub.id} value={sub.id} style={{ background: '#101B2E' }}>{sub.label}</option>
-              ))}
-            </select>
-          </label>
+              onChange={(val) => updatePreferences({ subtitlePresetId: val })}
+              options={SUBTITLE_STYLE_PRESETS.map((sub) => ({ value: sub.id, label: sub.label }))}
+            />
+          </div>
+        </section>
+
+        <section className="surface-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Continue Watching</h2>
+            <SeeAllLink to="/watch-later?tab=continue-watching" />
+          </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+            <span style={{ color: 'var(--text-muted)', fontSize: '0.88rem' }}>
+              {store.watchHistory.length > 0
+                ? `${store.watchHistory.length} in-progress ${store.watchHistory.length === 1 ? 'title' : 'titles'} saved locally`
+                : 'No playback history saved yet'}
+            </span>
+            {store.watchHistory.length > 0 && (
+              <button
+                className="pill-btn"
+                style={{ color: 'var(--accent-red)', borderColor: 'rgba(229, 9, 20, 0.35)' }}
+                onClick={() => {
+                  saveStoreState({ ...store, watchHistory: [] });
+                  setStatusMessage('Cleared Continue Watching history.');
+                }}
+              >
+                Clear History
+              </button>
+            )}
+          </div>
         </section>
 
         <section className="surface-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -228,6 +244,20 @@ export function SettingsPage() {
               Import JSON Backup
               <input type="file" accept="application/json" style={{ display: 'none' }} onChange={handleImportBackup} />
             </label>
+          </div>
+        </section>
+
+        <section className="surface-card" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 12 }}>
+          <h2 style={{ margin: 0, fontSize: '1.05rem' }}>Legal, Privacy &amp; DMCA</h2>
+          <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.88rem', lineHeight: 1.5 }}>
+            Review third-party non-hosting disclaimers, terms of service, IP/network privacy notices, DMCA takedown procedures, and metadata attribution.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <Link to="/legal?tab=disclaimer" className="pill-btn">Disclaimer</Link>
+            <Link to="/legal?tab=terms" className="pill-btn">Terms of Service</Link>
+            <Link to="/legal?tab=privacy" className="pill-btn">Privacy Policy</Link>
+            <Link to="/legal?tab=dmca" className="pill-btn">DMCA &amp; Copyright</Link>
+            <Link to="/legal?tab=attribution" className="pill-btn">Attribution</Link>
           </div>
         </section>
       </main>

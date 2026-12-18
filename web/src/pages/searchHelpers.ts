@@ -1,4 +1,12 @@
-import type { CategoryType, MediaItem, SortOption } from '@metaserch/shared';
+import {
+  ANIME_GENRES,
+  SEARCH_GENRES,
+  type CategoryType,
+  type GenreSpec,
+  type MediaItem,
+  type SortOption,
+  type UnifiedGenreSpec
+} from '@metaserch/shared';
 
 function normalizeText(raw: string): string {
   return raw
@@ -77,7 +85,9 @@ export interface BrowseFilterParams {
   type: CategoryType;
   sort?: SortOption;
   genreId?: string;
+  genreIds?: string[];
   year?: number | null;
+  years?: number[];
   platform?: string;
   language?: string;
   region?: string;
@@ -89,12 +99,165 @@ export function buildBrowseQueryParams(params: BrowseFilterParams): URLSearchPar
   const qs = new URLSearchParams();
   qs.set('type', params.type);
   if (params.sort) qs.set('sort', params.sort);
-  if (params.genreId) qs.set('genreId', params.genreId);
-  if (params.year) qs.set('year', String(params.year));
+  const genreJoined = params.genreIds && params.genreIds.length > 0 ? params.genreIds.join(',') : params.genreId;
+  if (genreJoined) qs.set('genreId', genreJoined);
+  if (params.years && params.years.length > 0) {
+    qs.set('years', params.years.join(','));
+    if (params.years.length === 1) qs.set('year', String(params.years[0]));
+  } else if (params.year) {
+    qs.set('year', String(params.year));
+  }
   if (params.platform) qs.set('platform', params.platform);
   if (params.language) qs.set('language', params.language);
   if (params.region) qs.set('region', params.region);
   if (params.upcoming) qs.set('upcoming', 'true');
   if (params.ongoing) qs.set('ongoing', 'true');
   return qs;
+}
+
+export const ALL_BROWSE_CATEGORIES: CategoryType[] = ['MOVIES', 'SHOWS', 'ANIME'];
+
+const CURRENT_BROWSE_YEAR = new Date().getFullYear();
+export const BROWSE_YEAR_OPTIONS: number[] = Array.from(
+  { length: CURRENT_BROWSE_YEAR - 1970 + 1 },
+  (_, i) => CURRENT_BROWSE_YEAR - i
+);
+
+export function isAllCategoriesSelected(selected: CategoryType[]): boolean {
+  return ALL_BROWSE_CATEGORIES.every((cat) => selected.includes(cat));
+}
+
+export function toggleCategorySelection(current: CategoryType[], tapped: CategoryType): CategoryType[] {
+  if (isAllCategoriesSelected(current)) {
+    return [tapped];
+  }
+  const has = current.includes(tapped);
+  const next = has ? current.filter((c) => c !== tapped) : [...current, tapped];
+  if (next.length === 0 || isAllCategoriesSelected(next)) {
+    return [...ALL_BROWSE_CATEGORIES];
+  }
+  return ALL_BROWSE_CATEGORIES.filter((c) => next.includes(c));
+}
+
+export function supportsCategoryGenre(spec: UnifiedGenreSpec, category: CategoryType): boolean {
+  if (category === 'MOVIES') return spec.movieGenreId !== null;
+  if (category === 'SHOWS') return spec.tvGenreId !== null;
+  return (
+    Boolean(spec.isAnimeGenre) ||
+    spec.name === 'Animation' ||
+    ANIME_GENRES.some((g) => g.name.toLowerCase() === spec.name.toLowerCase())
+  );
+}
+
+export function availableUnifiedGenresFor(selected: CategoryType[]): UnifiedGenreSpec[] {
+  const active = selected.length === 0 ? ALL_BROWSE_CATEGORIES : selected;
+  return SEARCH_GENRES.filter((spec) => active.some((cat) => supportsCategoryGenre(spec, cat)));
+}
+
+export function formatBrowseFilterLabels(
+  genreOptions: GenreSpec[],
+  selectedGenreIds: string[],
+  selectedYears: number[]
+): {
+  unifiedLabel: string;
+  genreLabel: string;
+  yearLabel: string;
+  hasGenre: boolean;
+  hasYear: boolean;
+  isFiltered: boolean;
+} {
+  const selectedGenres = genreOptions.filter((g) => selectedGenreIds.includes(String(g.id)));
+  const sortedYears = Array.from(new Set(selectedYears)).sort((a, b) => b - a);
+  const hasGenre = selectedGenres.length > 0;
+  const hasYear = sortedYears.length > 0;
+
+  const gText = !hasGenre
+    ? ''
+    : selectedGenres.length === 1
+      ? selectedGenres[0]!.name
+      : `${selectedGenres[0]!.name} +${selectedGenres.length - 1}`;
+  const yText = !hasYear
+    ? ''
+    : sortedYears.length === 1
+      ? String(sortedYears[0])
+      : `${sortedYears[0]} +${sortedYears.length - 1}`;
+
+  const unifiedLabel = hasGenre && hasYear
+    ? `${gText} • ${yText}`
+    : hasGenre
+      ? gText
+      : hasYear
+        ? yText
+        : 'Genre & Year';
+
+  return {
+    unifiedLabel,
+    genreLabel: hasGenre ? gText : 'Genres',
+    yearLabel: hasYear ? yText : 'Years',
+    hasGenre,
+    hasYear,
+    isFiltered: hasGenre || hasYear
+  };
+}
+
+export function getMediaItemUniqueKey(item: Pick<MediaItem, 'mediaType' | 'tmdbId' | 'aniListId' | 'id'>): string {
+  const uniqueNum = item.tmdbId || item.aniListId || item.id;
+  return `${String(item.mediaType).toUpperCase()}-${uniqueNum}`;
+}
+
+export function mergeUniqueMediaPage(
+  previous: MediaItem[],
+  incoming: MediaItem[],
+  page: number
+): {
+  items: MediaItem[];
+  addedCount: number;
+  hasMore: boolean;
+} {
+  const base = page <= 1 ? [] : previous;
+  const seen = new Set(base.map((item) => getMediaItemUniqueKey(item)));
+  const merged = page <= 1 ? [] : [...previous];
+  let addedCount = 0;
+
+  for (const item of incoming) {
+    const key = getMediaItemUniqueKey(item);
+    if (seen.has(key)) continue;
+    seen.add(key);
+    merged.push(item);
+    addedCount++;
+  }
+
+  // Stop auto-paging if server returns an empty page or stops yielding any unseen entries on page 2+.
+  const hasMore = incoming.length > 0 && (page <= 1 || addedCount > 0);
+  return {
+    items: merged,
+    addedCount,
+    hasMore
+  };
+}
+
+export function shouldTriggerScrollLoadMore(params: {
+  itemCount: number;
+  isLoadingInitial: boolean;
+  isLoadingMore: boolean;
+  hasMore: boolean;
+  hasLoadMoreError: boolean;
+  sentinelTopPx: number;
+  viewportHeightPx: number;
+  preloadMarginPx?: number;
+}): boolean {
+  const {
+    itemCount,
+    isLoadingInitial,
+    isLoadingMore,
+    hasMore,
+    hasLoadMoreError,
+    sentinelTopPx,
+    viewportHeightPx,
+    preloadMarginPx = 640
+  } = params;
+  if (itemCount <= 0 || isLoadingInitial || isLoadingMore || !hasMore || hasLoadMoreError) {
+    return false;
+  }
+  return sentinelTopPx <= viewportHeightPx + preloadMarginPx;
 }

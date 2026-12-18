@@ -5,13 +5,16 @@ import {
   STREAMING_PLATFORMS,
   TV_GENRES,
   buildCalendarRows,
+  mergeMultiYearResults,
+  parseCommaSeparatedYears,
   type CalendarCategoryFilter,
   type CalendarEntry,
   type EpisodeItem,
   type MediaDetails,
   type MediaItem,
   type MediaType,
-  type SeasonInfo
+  type SeasonInfo,
+  type SortOption
 } from '@metaserch/shared';
 import {
   buildEpisodesForFranchiseEntry,
@@ -57,6 +60,7 @@ interface TmdbRawResult {
   original_language?: string;
   origin_country?: string[];
   status?: string;
+  last_episode_to_air?: { air_date?: string } | null;
   next_episode_to_air?: { air_date?: string; season_number?: number; episode_number?: number; name?: string } | null;
   adult?: boolean;
 }
@@ -89,8 +93,12 @@ export function mapTmdbToMediaItem(
     popularity: raw.popularity ?? 0,
     originalLanguage: raw.original_language,
     originCountry: raw.origin_country,
-    isOngoing: opts.isOngoing ?? (raw.status === 'Returning Series' && Boolean(raw.next_episode_to_air?.air_date)),
+    isOngoing: opts.isOngoing ?? (
+      raw.status === 'Returning Series' &&
+      (Boolean(raw.next_episode_to_air?.air_date) || Boolean(raw.last_episode_to_air?.air_date))
+    ),
     nextEpisodeAirDate: raw.next_episode_to_air?.air_date,
+    latestEpisodeAirDate: raw.last_episode_to_air?.air_date,
     status: raw.status,
     isOtt: opts.isOtt,
     isCachedOtt: opts.isOtt
@@ -304,23 +312,29 @@ export function createTmdbRouter(): Router {
         const out = settled[idx];
         return out && out.status === 'fulfilled' && Array.isArray(out.value) ? (out.value as T[]) : [];
       };
-      const trendingMovies = takeArr<MediaItem>(0);
-      const trendingTv = takeArr<MediaItem>(1);
-      const aniRes = settled[2];
-      const trendingAnime = aniRes && aniRes.status === 'fulfilled' && aniRes.value?.Page?.media
-        ? aniRes.value.Page.media.map(mapAniListToMediaItem)
-        : [];
       const topMovies = takeArr<MediaItem>(3);
       const topTv = takeArr<MediaItem>(4);
       const ongoingTv = takeArr<MediaItem>(5);
       const ongoingAnime = takeArr<MediaItem>(6);
+      const ongoingTmdbIds = new Set(
+        [...ongoingTv, ...ongoingAnime].map((x) => x.tmdbId).filter((id) => id > 0)
+      );
+      const stampOngoing = (arr: MediaItem[]): MediaItem[] =>
+        arr.map((item) => (item.tmdbId > 0 && ongoingTmdbIds.has(item.tmdbId) ? { ...item, isOngoing: true } : item));
+      const trendingMovies = takeArr<MediaItem>(0);
+      const trendingTv = stampOngoing(takeArr<MediaItem>(1));
+      const aniRes = settled[2];
+      const trendingAnime = aniRes && aniRes.status === 'fulfilled' && aniRes.value?.Page?.media
+        ? stampOngoing(aniRes.value.Page.media.map(mapAniListToMediaItem))
+        : [];
+      const stampedTopTv = stampOngoing(topTv);
       const upcomingMovies = takeArr<MediaItem>(7);
       const upcomingTv = takeArr<MediaItem>(8);
       const upcomingAnime = takeArr<MediaItem>(9);
       const platformMovies = takeArr<MediaItem>(10);
-      const platformTv = takeArr<MediaItem>(11);
+      const platformTv = stampOngoing(takeArr<MediaItem>(11));
       const langMovies = takeArr<MediaItem>(12);
-      const langTv = takeArr<MediaItem>(13);
+      const langTv = stampOngoing(takeArr<MediaItem>(13));
 
       const rawHero = [...trendingMovies.slice(0, 4), ...trendingTv.slice(0, 3), ...trendingAnime.slice(0, 2)].filter((x) => Boolean(x.backdropUrl));
       const heroItems = await Promise.all(
@@ -346,7 +360,7 @@ export function createTmdbRouter(): Router {
         trendingTv,
         trendingAnime,
         topMovies,
-        topTv,
+        topTv: stampedTopTv,
         ongoingTv,
         ongoingAnime,
         upcomingMovies,
@@ -388,9 +402,13 @@ export function createTmdbRouter(): Router {
   router.get('/category', async (req, res) => {
     try {
       const type = String(req.query.type ?? 'MOVIES').toUpperCase();
-      const sort = String(req.query.sort ?? 'POPULAR').toUpperCase();
-      const genreId = String(req.query.genreId ?? '').trim();
-      const year = Number(req.query.year ?? 0) || null;
+      const rawSort = String(req.query.sort ?? 'POPULAR').toUpperCase();
+      const sort: SortOption = rawSort === 'TOP_RATED' ? 'TOP_RATED' : rawSort === 'LATEST' ? 'LATEST' : 'POPULAR';
+      const genreIds = String(req.query.genreId ?? '')
+        .split(',')
+        .map((s) => Number(s.trim()))
+        .filter((n) => Number.isInteger(n) && n > 0);
+      const yearsList = parseCommaSeparatedYears(req.query.year, req.query.years);
       const page = Math.max(1, Number(req.query.page ?? 1));
       const platformId = String(req.query.platform ?? '').trim().toUpperCase();
       const languageId = String(req.query.language ?? '').trim().toUpperCase();
@@ -407,45 +425,46 @@ export function createTmdbRouter(): Router {
 
       const platformQuery = platform ? `&with_watch_providers=${platform.tmdbProviderId}&watch_region=US` : '';
       const langQuery = language ? `&with_original_language=${language.isoCode}` : '';
-      const hasFilter = Boolean(genreId || year || platform || language || isUpcoming || isOngoing);
 
-      let path: string;
       let fallbackType: MediaType = 'MOVIE';
-      if (type === 'SHOWS' || type === 'TV') {
-        fallbackType = 'TV';
-        const sortQ = sort === 'TOP_RATED'
-          ? `sort_by=vote_average.desc&vote_count.gte=${hasFilter ? 15 : 80}`
-          : sort === 'LATEST'
-            ? (isUpcoming ? 'sort_by=first_air_date.asc' : 'sort_by=first_air_date.desc')
-            : 'sort_by=popularity.desc';
-        const dateQ = isOngoing
-          ? `&air_date.gte=${airStart}&air_date.lte=${airEnd}&with_status=0${genreId ? '' : '&without_genres=16'}`
-          : isUpcoming
-            ? `&first_air_date.gte=${tomorrow}`
+      const buildPath = (year: number | null): string => {
+        const hasFilter = Boolean(genreIds.length > 0 || year || platform || language || isUpcoming || isOngoing);
+        if (type === 'SHOWS' || type === 'TV') {
+          fallbackType = 'TV';
+          const sortQ = sort === 'TOP_RATED'
+            ? `sort_by=vote_average.desc&vote_count.gte=${hasFilter ? 15 : 80}`
             : sort === 'LATEST'
-              ? `&first_air_date.lte=${today}&vote_count.gte=10`
-              : '';
-        const gQ = genreId ? `&with_genres=${encodeURIComponent(genreId)}` : '';
-        const yQ = year ? `&first_air_date_year=${year}` : '';
-        path = `/discover/tv?language=en-US&${sortQ}${dateQ}&page=${page}${gQ}${yQ}${platformQuery}${langQuery}`;
-      } else if (type === 'ANIME') {
-        fallbackType = 'ANIME';
-        const sortQ = sort === 'TOP_RATED'
-          ? `sort_by=vote_average.desc&vote_count.gte=${hasFilter ? 15 : 50}`
-          : sort === 'LATEST'
-            ? (isUpcoming ? 'sort_by=first_air_date.asc' : 'sort_by=first_air_date.desc')
-            : 'sort_by=popularity.desc';
-        const dateQ = isOngoing
-          ? `&air_date.gte=${airStart}&air_date.lte=${airEnd}&with_status=0`
-          : isUpcoming
-            ? `&first_air_date.gte=${tomorrow}`
+              ? (isUpcoming ? 'sort_by=first_air_date.asc' : 'sort_by=first_air_date.desc')
+              : 'sort_by=popularity.desc';
+          const dateQ = isOngoing
+            ? `&air_date.gte=${airStart}&air_date.lte=${airEnd}&with_status=0${genreIds.length > 0 ? '' : '&without_genres=16'}`
+            : isUpcoming
+              ? `&first_air_date.gte=${tomorrow}`
+              : sort === 'LATEST'
+                ? `&first_air_date.lte=${today}&vote_count.gte=10`
+                : '';
+          const gQ = genreIds.length > 0 ? `&with_genres=${genreIds.join(',')}` : '';
+          const yQ = year ? `&first_air_date_year=${year}` : '';
+          return `/discover/tv?language=en-US&${sortQ}${dateQ}&page=${page}${gQ}${yQ}${platformQuery}${langQuery}`;
+        }
+        if (type === 'ANIME') {
+          fallbackType = 'ANIME';
+          const sortQ = sort === 'TOP_RATED'
+            ? `sort_by=vote_average.desc&vote_count.gte=${hasFilter ? 15 : 50}`
             : sort === 'LATEST'
-              ? `&first_air_date.lte=${today}`
-              : '';
-        const gQ = genreId && genreId !== '16' ? `16,${encodeURIComponent(genreId)}` : '16';
-        const yQ = year ? `&first_air_date_year=${year}` : '';
-        path = `/discover/tv?with_original_language=ja&language=en-US&with_genres=${gQ}&${sortQ}${dateQ}&page=${page}${yQ}`;
-      } else {
+              ? (isUpcoming ? 'sort_by=first_air_date.asc' : 'sort_by=first_air_date.desc')
+              : 'sort_by=popularity.desc';
+          const dateQ = isOngoing
+            ? `&air_date.gte=${airStart}&air_date.lte=${airEnd}&with_status=0`
+            : isUpcoming
+              ? `&first_air_date.gte=${tomorrow}`
+              : sort === 'LATEST'
+                ? `&first_air_date.lte=${today}`
+                : '';
+          const gQ = Array.from(new Set([16, ...genreIds])).join(',');
+          const yQ = year ? `&first_air_date_year=${year}` : '';
+          return `/discover/tv?with_original_language=ja&language=en-US&with_genres=${gQ}&${sortQ}${dateQ}&page=${page}${yQ}`;
+        }
         const sortQ = sort === 'TOP_RATED'
           ? `sort_by=vote_average.desc&vote_count.gte=${hasFilter ? 20 : 150}`
           : sort === 'LATEST'
@@ -456,12 +475,21 @@ export function createTmdbRouter(): Router {
           : sort === 'LATEST'
             ? `&primary_release_date.lte=${today}&vote_count.gte=10`
             : '';
-        const gQ = genreId ? `&with_genres=${encodeURIComponent(genreId)}` : '';
+        const gQ = genreIds.length > 0 ? `&with_genres=${genreIds.join(',')}` : '';
         const yQ = year ? `&primary_release_year=${year}` : '';
-        path = `/discover/movie?language=en-US&${sortQ}${dateQ}&page=${page}${gQ}${yQ}${platformQuery}${langQuery}`;
-      }
+        return `/discover/movie?language=en-US&${sortQ}${dateQ}&page=${page}${gQ}${yQ}${platformQuery}${langQuery}`;
+      };
 
-      const items = await fetchTmdbList(path, fallbackType, { isOtt: Boolean(platform), isOngoing, includeAdult });
+      const items = yearsList.length <= 1
+        ? await fetchTmdbList(buildPath(yearsList[0] ?? null), fallbackType, { isOtt: Boolean(platform), isOngoing, includeAdult })
+        : mergeMultiYearResults(
+            await Promise.all(
+              yearsList.map((yr) =>
+                fetchTmdbList(buildPath(yr), fallbackType, { isOtt: Boolean(platform), isOngoing, includeAdult }).catch(() => [])
+              )
+            ),
+            sort
+          );
       res.json({ items, page });
     } catch (err) {
       res.status(503).json({ error: (err as Error).message, items: [] });
