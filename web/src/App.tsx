@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Analytics } from '@vercel/analytics/react';
 import { FloatingDock } from './components/FloatingDock';
 import { CalendarPage } from './pages/CalendarPage';
 import { CategoryBrowsePage } from './pages/CategoryBrowsePage';
@@ -61,6 +62,7 @@ export function App() {
   return (
     <BrowserRouter>
       <AppShell />
+      <Analytics />
     </BrowserRouter>
   );
 }
