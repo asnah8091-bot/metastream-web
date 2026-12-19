@@ -6,7 +6,8 @@ Check the bottom of **Profile** inside the live site (`MetaStream vX.Y.Z (<commi
 
 | Version | Commit | Date (IST) | What Changed |
 | --- | --- | --- | --- |
-| `v1.0.10` | *(this commit)* | 2026-12-19 | Add `Provider` and `Language` dropdown filter pills on Movies and TV Shows browse pages matching Android `v1.0.4`. |
+| `v1.0.11` | *(this commit)* | 2026-12-19 | Lock Back button position to the exact same top-left coordinates (`top: 10px + safe-top`, `left: 16px`, full-width) across Detail, Browse, Calendar, Watch Later, Settings, and Legal pages. |
+| `v1.0.10` | `59aa49f` | 2026-12-19 | Add `Provider` and `Language` dropdown filter pills on Movies and TV Shows browse pages matching Android `v1.0.4`. |
 | `v1.0.9` | `86da3d9` | 2026-12-19 | Scale up dropdown pills (`.glass-pill-trigger`) and `See All` / `Notify All` links (`.see-all-link`) on large desktop screens (`>= 900px`). |
 | `v1.0.8` | `8ef9e5f` | 2026-12-19 | Swap `Notify Me` and Season dropdown pill positions on TV/Anime detail page matching Android `v1.0.3`. |
 | `v1.0.7` | `b573e8d` | 2026-12-19 | Add real multi-size `favicon.ico` + `icon-48.png` for Google Search, expand anime genres to all 33 requested genres, and add a `Hide CAM` filter pill on Movies browse. |

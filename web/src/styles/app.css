@@ -1600,7 +1600,7 @@ select.pill-btn {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(10px + var(--safe-top)) clamp(10px, 2.2vw, 20px) 10px;
+  padding: calc(10px + var(--safe-top)) 16px 10px;
   background: rgba(8, 13, 24, 0.76);
   backdrop-filter: blur(14px) saturate(150%);
   -webkit-backdrop-filter: blur(14px) saturate(150%);
@@ -1881,7 +1881,7 @@ select.pill-btn {
   left: 0;
   right: 0;
   z-index: 45;
-  padding: calc(14px + var(--safe-top)) 16px 18px;
+  padding: calc(10px + var(--safe-top)) 16px 14px;
   background: linear-gradient(180deg, rgba(6, 10, 20, 0.52) 0%, rgba(6, 10, 20, 0) 100%);
   pointer-events: none;
   transition: background 0.2s ease;
@@ -1895,9 +1895,8 @@ select.pill-btn {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  max-width: 1200px;
   width: 100%;
-  margin: 0 auto;
+  margin: 0;
 }
 
 .detail-fixed-topbar button {
@@ -1933,7 +1932,7 @@ select.pill-btn {
 
 @media (min-width: 768px) {
   .detail-fixed-topbar {
-    padding: calc(18px + var(--safe-top)) 24px 16px;
+    padding: calc(10px + var(--safe-top)) 16px 14px;
   }
   .detail-hero {
     height: clamp(540px, 72vh, 680px);
