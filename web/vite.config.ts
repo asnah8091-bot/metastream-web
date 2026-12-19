@@ -45,9 +45,9 @@ export default defineConfig({
       },
       manifest: {
         id: '/',
-        name: 'MetaSerch',
-        short_name: 'MetaSerch',
-        description: 'Universal Cinema, Series & Anime Streaming PWA',
+        name: 'MetaStream',
+        short_name: 'MetaStream',
+        description: 'Discover and explore movies, TV shows, and anime with calendar schedules, watchlists, and fast search.',
         start_url: '/',
         scope: '/',
         display: 'standalone',

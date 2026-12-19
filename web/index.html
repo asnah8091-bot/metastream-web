@@ -15,11 +15,30 @@
     <meta property="og:type" content="website" />
     <meta property="og:title" content="MetaStream" />
     <meta property="og:description" content="Discover and explore movies, TV shows, and anime with calendar schedules, watchlists, and fast search." />
+    <meta property="og:site_name" content="MetaStream" />
     <meta property="og:url" content="https://metastream-web.vercel.app/" />
     <meta property="og:image" content="https://metastream-web.vercel.app/icons/icon-512.png" />
     <title>MetaStream</title>
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebSite",
+        "name": "MetaStream",
+        "alternateName": "Meta Stream",
+        "url": "https://metastream-web.vercel.app/",
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": "https://metastream-web.vercel.app/search?q={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      }
+    </script>
   </head>
   <body>
+    <noscript>
+      <h1>MetaStream</h1>
+      <p>Discover and explore movies, TV shows, and anime with release calendars, watchlists, and fast search.</p>
+    </noscript>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

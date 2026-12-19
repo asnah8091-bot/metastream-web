@@ -6,7 +6,8 @@ Check the bottom of **Profile** inside the live site (`MetaStream vX.Y.Z (<commi
 
 | Version | Commit | Date (IST) | What Changed |
 | --- | --- | --- | --- |
-| `v1.0.2` | *(this commit)* | 2026-12-19 | Add Google Search Console verification (`google9ede811428b9d62a.html`), `robots.txt`, `sitemap.xml`, SEO meta tags, and exclude them from SPA rewrites. |
+| `v1.0.3` | *(this commit)* | 2026-12-19 | Rename web manifest from `MetaSerch` to `MetaStream`, add `WebSite` JSON-LD structured data, `og:site_name`, and `<noscript>` brand summary for search engines. |
+| `v1.0.2` | `871e381` | 2026-12-19 | Add Google Search Console verification (`google9ede811428b9d62a.html`), `robots.txt`, `sitemap.xml`, SEO meta tags, and exclude them from SPA rewrites. |
 | `v1.0.1` | `5bf6e64` | 2026-12-19 | Show live build version (`MetaStream vX.Y.Z (<commit>)`) at the bottom of Profile and add `RELEASES.md` rollback log. |
 | `v1.0.0` | `579403d` | 2026-12-19 | First live free Vercel production deploy (`api/index.mjs`, `vercel.json`). |
 | `pre-vercel` | `f02d4e9` | 2026-12-19 | Full Web UI/UX parity, fixed Back button, Search autofocus, KeepFast server, system volume + keyboard focus fix, legal pages, Dockerfile + `render.yaml`. |
