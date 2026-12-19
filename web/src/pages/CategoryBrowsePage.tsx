@@ -226,6 +226,23 @@ export function CategoryBrowsePage() {
     []
   );
 
+  const providerPopoverOptions: PopoverOption[] = useMemo(
+    () => [
+      { value: '', label: 'Any provider' },
+      ...STREAMING_PLATFORMS.map((p) => ({ value: p.id, label: p.displayName }))
+    ],
+    []
+  );
+
+  const languagePopoverOptions: PopoverOption[] = useMemo(
+    () =>
+      CONTENT_LANGUAGES.map((l) => ({
+        value: l.id === 'ALL' ? '' : l.id,
+        label: l.id === 'ALL' ? 'Any language' : l.displayName
+      })),
+    []
+  );
+
   const updateParam = (key: string, val: string) => {
     const next = new URLSearchParams(searchParams);
     if (key === 'type') {
@@ -459,7 +476,7 @@ export function CategoryBrowsePage() {
   const showcaseSlides = fanPool.slice(0, 6);
   const fallbackBackdropUrl = fanPool.find((i) => i.backdropUrl)?.backdropUrl || fanPool[0]?.posterUrl;
   const showcase = buildShowcaseCopy({ type, upcoming, ongoing, platform, language });
-  const hasFilters = selectedGenreIds.length > 0 || selectedYears.length > 0 || hideCam;
+  const hasFilters = selectedGenreIds.length > 0 || selectedYears.length > 0 || Boolean(platform) || Boolean(language) || hideCam;
 
   return (
     <>
@@ -596,6 +613,26 @@ export function CategoryBrowsePage() {
               }
             />
 
+            {type !== 'ANIME' && (
+              <>
+                <GlassPopoverSelect
+                  ariaLabel="Filter by provider"
+                  labelPrefix="Provider"
+                  options={providerPopoverOptions}
+                  value={platform}
+                  onChange={(nextPlatform) => updateParam('platform', nextPlatform)}
+                />
+
+                <GlassPopoverSelect
+                  ariaLabel="Filter by language"
+                  labelPrefix="Language"
+                  options={languagePopoverOptions}
+                  value={language}
+                  onChange={(nextLanguage) => updateParam('language', nextLanguage)}
+                />
+              </>
+            )}
+
             {type === 'MOVIES' && (
               <button
                 type="button"
@@ -618,6 +655,8 @@ export function CategoryBrowsePage() {
                   next.delete('genreId');
                   next.delete('year');
                   next.delete('years');
+                  next.delete('platform');
+                  next.delete('language');
                   next.delete('hideCam');
                   setPage(1);
                   setSearchParams(next);
