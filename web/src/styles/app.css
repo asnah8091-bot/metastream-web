@@ -107,9 +107,10 @@ button {
   justify-content: space-between;
   gap: 10px;
   padding: calc(10px + var(--safe-top)) 16px 10px;
-  background: rgba(8, 13, 24, 0.68);
-  backdrop-filter: blur(28px) saturate(175%);
-  -webkit-backdrop-filter: blur(28px) saturate(175%);
+  background: rgba(8, 13, 24, 0.76);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  transform: translateZ(0);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
   position: sticky;
@@ -150,17 +151,19 @@ button {
   gap: 10px;
   padding: 0 10px 0 18px;
   border-radius: var(--radius-pill);
-  background: rgba(10, 16, 28, 0.72);
-  backdrop-filter: blur(32px) saturate(180%);
-  -webkit-backdrop-filter: blur(32px) saturate(180%);
+  background: rgba(10, 16, 28, 0.80);
+  backdrop-filter: blur(14px) saturate(155%);
+  -webkit-backdrop-filter: blur(14px) saturate(155%);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 10px 32px rgba(0, 0, 0, 0.48);
   overflow: hidden;
+  transform: translateZ(0);
+  contain: layout style;
   transition:
-    max-width 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    height 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    padding 260ms cubic-bezier(0.22, 1, 0.36, 1),
-    background 220ms ease;
+    max-width 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background 180ms ease;
 }
 
 .discover-floating-header.is-compact {
@@ -855,9 +858,10 @@ select.pill-btn {
   grid-auto-columns: minmax(0, 1fr);
   align-items: center;
   padding: 5px;
-  background: rgba(14, 22, 38, 0.72);
-  backdrop-filter: blur(34px) saturate(185%);
-  -webkit-backdrop-filter: blur(34px) saturate(185%);
+  background: rgba(14, 22, 38, 0.80);
+  backdrop-filter: blur(14px) saturate(155%);
+  -webkit-backdrop-filter: blur(14px) saturate(155%);
+  transform: translateZ(0);
   border: 1px solid rgba(255, 255, 255, 0.17);
   border-radius: var(--radius-pill);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 16px 40px rgba(0, 0, 0, 0.62);
@@ -1019,12 +1023,16 @@ select.pill-btn {
   width: 100%;
   height: 100%;
   overflow: hidden;
+  contain: layout paint;
+  transform: translateZ(0);
 }
 
 .progressive-blur-base {
   position: relative;
   width: 100%;
   height: 100%;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 .progressive-blur-layer {
@@ -1032,8 +1040,10 @@ select.pill-btn {
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-  transform: scale(1.04);
+  transform: translate3d(0, 0, 0) scale(1.04);
   transform-origin: center bottom;
+  backface-visibility: hidden;
+  contain: layout paint style;
 }
 
 .hero-billboard {
@@ -1045,6 +1055,7 @@ select.pill-btn {
   touch-action: pan-y;
   user-select: none;
   cursor: grab;
+  contain: layout paint;
 }
 
 .hero-billboard.is-dragging {
@@ -1481,8 +1492,8 @@ select.pill-btn {
   align-items: center;
   padding: 3px;
   background: rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(22px) saturate(165%);
-  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  backdrop-filter: blur(12px) saturate(145%);
+  -webkit-backdrop-filter: blur(12px) saturate(145%);
   border: 1px solid rgba(255, 255, 255, 0.16);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
   border-radius: var(--radius-pill);
@@ -1585,9 +1596,10 @@ select.pill-btn {
   justify-content: space-between;
   gap: 8px;
   padding: calc(10px + var(--safe-top)) clamp(10px, 2.2vw, 20px) 10px;
-  background: rgba(8, 13, 24, 0.68);
-  backdrop-filter: blur(28px) saturate(175%);
-  -webkit-backdrop-filter: blur(28px) saturate(175%);
+  background: rgba(8, 13, 24, 0.76);
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  transform: translateZ(0);
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
   box-shadow: 0 8px 28px rgba(0, 0, 0, 0.32);
   position: sticky;
@@ -2424,6 +2436,12 @@ input[type='search']::-webkit-search-cancel-button {
   }
   .brand-mark {
     min-height: 36px;
+  }
+  .banner-blur-veil,
+  .banner-blur-veil.showcase-banner-blur,
+  .category-showcase-card {
+    backdrop-filter: blur(10px) saturate(135%);
+    -webkit-backdrop-filter: blur(10px) saturate(135%);
   }
 }
 
