@@ -17,6 +17,10 @@ function AppShell() {
   const { pathname } = useLocation();
   const isWatchRoute = pathname.startsWith('/watch/');
 
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
   return (
     <div className={`app-shell ${isWatchRoute ? 'app-shell-watch' : ''}`}>
       <div key={pathname} className="tab-transition-stage">

@@ -541,7 +541,7 @@ export function MediaDetailPage() {
                             to={`/watch/${watchType}/${numericId}?season=${ep.seasonNumber}&episode=${ep.episodeNumber}`}
                             state={{ mediaItem: activeItem, details }}
                             aria-label={`Play episode ${ep.episodeNumber}`}
-                            style={{ width: 28, height: 28, display: 'grid', placeItems: 'center', color: 'var(--accent-red)' }}
+                            style={{ width: 36, height: 36, display: 'grid', placeItems: 'center', borderRadius: 999, color: 'var(--accent-red)' }}
                           >
                             <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
                               <polygon points="7,5 19,12 7,19" />

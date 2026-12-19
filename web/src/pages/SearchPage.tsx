@@ -207,8 +207,8 @@ export function SearchPage() {
         )}
       </form>
 
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 10 }}>
-        <div className="horiz-chips-scroll" style={{ flex: 1, minWidth: 0 }}>
+      <div className="search-controls-row">
+        <div className="horiz-chips-scroll search-tabs-scroll">
           <SegmentedPillTabs
             ariaLabel="Search categories"
             className="seg-dock-fit"

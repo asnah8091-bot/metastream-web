@@ -1236,10 +1236,16 @@ select.pill-btn {
   padding: 0;
   border: 0;
   border-radius: 999px;
-  overflow: hidden;
+  overflow: visible;
   background: rgba(255, 255, 255, 0.30);
   cursor: pointer;
   transition: width 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+}
+
+.hero-progress-dot::before {
+  content: '';
+  position: absolute;
+  inset: -14px -2px;
 }
 
 .hero-progress-dot.is-active {
@@ -1858,13 +1864,14 @@ select.pill-btn {
   left: 0;
   right: 0;
   z-index: 45;
-  padding: calc(14px + var(--safe-top)) 16px 14px;
+  padding: calc(14px + var(--safe-top)) 16px 18px;
+  background: linear-gradient(180deg, rgba(6, 10, 20, 0.52) 0%, rgba(6, 10, 20, 0) 100%);
   pointer-events: none;
   transition: background 0.2s ease;
 }
 
 .detail-fixed-topbar.is-scrolled {
-  background: linear-gradient(180deg, rgba(6, 10, 20, 0.94) 0%, rgba(6, 10, 20, 0.72) 72%, rgba(6, 10, 20, 0) 100%);
+  background: linear-gradient(180deg, rgba(6, 10, 20, 0.96) 0%, rgba(6, 10, 20, 0.82) 70%, rgba(6, 10, 20, 0) 100%);
 }
 
 .detail-fixed-topbar-inner {
@@ -2381,6 +2388,43 @@ input[type='search']::-webkit-search-cancel-button {
 
 .horiz-chips-scroll::-webkit-scrollbar {
   display: none;
+}
+
+.search-controls-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.search-tabs-scroll {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 640px) {
+  .search-controls-row {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+  .search-tabs-scroll {
+    flex: 1 1 100%;
+    padding-bottom: 2px;
+  }
+}
+
+@media (max-width: 700px) {
+  .pill-btn,
+  .glass-pill-trigger {
+    min-height: 36px;
+  }
+  .seg-dock-sm .seg-dock-btn {
+    min-height: 34px;
+  }
+  .brand-mark {
+    min-height: 36px;
+  }
 }
 
 .player-hud-bottom-controls {
