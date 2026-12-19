@@ -6,7 +6,8 @@ Check the bottom of **Profile** inside the live site (`MetaStream vX.Y.Z (<commi
 
 | Version | Commit | Date (IST) | What Changed |
 | --- | --- | --- | --- |
-| `v1.0.8` | *(this commit)* | 2026-12-19 | Swap `Notify Me` and Season dropdown pill positions on TV/Anime detail page matching Android `v1.0.3`. |
+| `v1.0.9` | *(this commit)* | 2026-12-19 | Scale up dropdown pills (`.glass-pill-trigger`) and `See All` / `Notify All` links (`.see-all-link`) on large desktop screens (`>= 900px`). |
+| `v1.0.8` | `8ef9e5f` | 2026-12-19 | Swap `Notify Me` and Season dropdown pill positions on TV/Anime detail page matching Android `v1.0.3`. |
 | `v1.0.7` | `b573e8d` | 2026-12-19 | Add real multi-size `favicon.ico` + `icon-48.png` for Google Search, expand anime genres to all 33 requested genres, and add a `Hide CAM` filter pill on Movies browse. |
 | `v1.0.6` | `caee8be` | 2026-12-19 | Fix hero banner black-tile dropouts & scroll-up shift (remove `contain`/`backface-visibility` GPU overflow, switch `86dvh` -> stable `82svh`, cap `ProgressiveBlur` DOM layers to 3); add animated skeleton shimmer to `MediaCard` poster loads/fallbacks and Movies grid pagination. |
 | `v1.0.5` | `93a1a44` | 2026-12-19 | Fix scroll-up-to-top lag on Discover/Hero: GPU-cache `ProgressiveBlur` layers (`contain: layout paint`, `translate3d`, `backface-visibility: hidden`), reduce heavy `backdrop-filter` blur radii (`28-34px` -> `12-14px`) on sticky/fixed glass bars, and promote fixed bars to compositor layers. |
