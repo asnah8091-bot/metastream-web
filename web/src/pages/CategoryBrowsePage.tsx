@@ -7,6 +7,7 @@ import {
   SEARCH_GENRES,
   STREAMING_PLATFORMS,
   TV_GENRES,
+  isCamQuality,
   parseCommaSeparatedYears,
   type CategoryType,
   type MediaItem,
@@ -156,6 +157,7 @@ export function CategoryBrowsePage() {
   const region = searchParams.get('region') || store.preferences.region;
   const upcoming = searchParams.get('upcoming') === 'true';
   const ongoing = searchParams.get('ongoing') === 'true';
+  const hideCam = type === 'MOVIES' && searchParams.get('hideCam') === '1';
 
   const [items, setItems] = useState<MediaItem[]>([]);
   const [trendingCache, setTrendingCache] = useState<MediaItem[]>([]);
@@ -444,12 +446,20 @@ export function CategoryBrowsePage() {
     return () => controller.abort();
   }, [isDefaultPopular, type, platform, language, upcoming, ongoing, region, store.preferences.adultFilter]);
 
-  const trendingItems = isDefaultPopular ? items.slice(0, 20) : trendingCache;
-  const fanPool = trendingItems.length >= 3 ? trendingItems : items;
+  const rawTrendingItems = isDefaultPopular ? items.slice(0, 20) : trendingCache;
+  const visibleItems = useMemo(
+    () => (hideCam ? items.filter((item) => !isCamQuality(item)) : items),
+    [hideCam, items]
+  );
+  const trendingItems = useMemo(
+    () => (hideCam ? rawTrendingItems.filter((item) => !isCamQuality(item)) : rawTrendingItems),
+    [hideCam, rawTrendingItems]
+  );
+  const fanPool = trendingItems.length >= 3 ? trendingItems : visibleItems;
   const showcaseSlides = fanPool.slice(0, 6);
   const fallbackBackdropUrl = fanPool.find((i) => i.backdropUrl)?.backdropUrl || fanPool[0]?.posterUrl;
   const showcase = buildShowcaseCopy({ type, upcoming, ongoing, platform, language });
-  const hasFilters = selectedGenreIds.length > 0 || selectedYears.length > 0;
+  const hasFilters = selectedGenreIds.length > 0 || selectedYears.length > 0 || hideCam;
 
   return (
     <>
@@ -586,12 +596,32 @@ export function CategoryBrowsePage() {
               }
             />
 
+            {type === 'MOVIES' && (
+              <button
+                type="button"
+                className={`pill-btn ${hideCam ? 'active' : ''}`}
+                aria-pressed={hideCam}
+                style={{ fontSize: '0.8rem', padding: '6px 12px' }}
+                onClick={() => updateParam('hideCam', hideCam ? '' : '1')}
+              >
+                {hideCam ? 'CAM Hidden' : 'Hide CAM'}
+              </button>
+            )}
+
             {hasFilters && (
               <button
                 type="button"
                 className="see-all-link"
                 style={{ color: 'var(--accent-red)', paddingLeft: 2 }}
-                onClick={() => applyFilters([], [])}
+                onClick={() => {
+                  const next = new URLSearchParams(searchParams);
+                  next.delete('genreId');
+                  next.delete('year');
+                  next.delete('years');
+                  next.delete('hideCam');
+                  setPage(1);
+                  setSearchParams(next);
+                }}
               >
                 Clear
               </button>
@@ -617,7 +647,7 @@ export function CategoryBrowsePage() {
           className="media-grid category-grid-reveal"
           style={{ opacity: loading && !loadingMore && items.length > 0 ? 0.58 : 1, transition: 'opacity 160ms ease' }}
         >
-          {items.map((item) => (
+          {visibleItems.map((item) => (
             <MediaCard key={getMediaItemUniqueKey(item)} item={item} />
           ))}
         </div>

@@ -13,7 +13,7 @@
       "destination": "/api/index.mjs"
     },
     {
-      "source": "/((?!api/|assets/|icons/|sw\\.js|manifest\\.webmanifest|robots\\.txt|sitemap\\.xml|google[a-zA-Z0-9]+\\.html).*)",
+      "source": "/((?!api/|assets/|icons/|sw\\.js|manifest\\.webmanifest|favicon\\.ico|robots\\.txt|sitemap\\.xml|google[a-zA-Z0-9]+\\.html).*)",
       "destination": "/index.html"
     }
   ]

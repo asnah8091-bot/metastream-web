@@ -6,7 +6,8 @@ Check the bottom of **Profile** inside the live site (`MetaStream vX.Y.Z (<commi
 
 | Version | Commit | Date (IST) | What Changed |
 | --- | --- | --- | --- |
-| `v1.0.6` | *(this commit)* | 2026-12-19 | Fix hero banner black-tile dropouts & scroll-up shift (remove `contain`/`backface-visibility` GPU overflow, switch `86dvh` -> stable `82svh`, cap `ProgressiveBlur` DOM layers to 3); add animated skeleton shimmer to `MediaCard` poster loads/fallbacks and Movies grid pagination. |
+| `v1.0.7` | *(this commit)* | 2026-12-19 | Add real multi-size `favicon.ico` + `icon-48.png` for Google Search, expand anime genres to all 33 requested genres, and add a `Hide CAM` filter pill on Movies browse. |
+| `v1.0.6` | `caee8be` | 2026-12-19 | Fix hero banner black-tile dropouts & scroll-up shift (remove `contain`/`backface-visibility` GPU overflow, switch `86dvh` -> stable `82svh`, cap `ProgressiveBlur` DOM layers to 3); add animated skeleton shimmer to `MediaCard` poster loads/fallbacks and Movies grid pagination. |
 | `v1.0.5` | `93a1a44` | 2026-12-19 | Fix scroll-up-to-top lag on Discover/Hero: GPU-cache `ProgressiveBlur` layers (`contain: layout paint`, `translate3d`, `backface-visibility: hidden`), reduce heavy `backdrop-filter` blur radii (`28-34px` -> `12-14px`) on sticky/fixed glass bars, and promote fixed bars to compositor layers. |
 | `v1.0.4` | `083b8ce` | 2026-12-19 | Mobile UI/UX optimizations: fix Search category tabs wrapping on phones, reset scroll to top on SPA navigation, deepen Detail sticky top bar scrim, expand hero progress dot & pill tap targets, and enlarge TV episode play button hit area. |
 | `v1.0.3` | `000fdac` | 2026-12-19 | Rename web manifest from `MetaSerch` to `MetaStream`, add `WebSite` JSON-LD structured data, `og:site_name`, and `<noscript>` brand summary for search engines. |
