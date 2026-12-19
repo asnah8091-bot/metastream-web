@@ -623,9 +623,15 @@ export function CategoryBrowsePage() {
         </div>
 
         {loading && items.length === 0 && (
-          <div className="media-grid" style={{ marginTop: 14 }}>
+          <div className="media-grid" style={{ marginTop: 14 }} aria-busy="true" aria-label="Loading titles">
             {Array.from({ length: 8 }).map((_, i) => (
-              <div key={i} className="media-poster-wrap skeleton-pulse" />
+              <div key={i} className="media-card" aria-hidden="true">
+                <div className="media-poster-wrap skeleton-pulse" />
+                <div className="media-card-body" style={{ gap: 8 }}>
+                  <div className="skeleton-pulse" style={{ height: 14, width: '78%', borderRadius: 6 }} />
+                  <div className="skeleton-pulse" style={{ height: 11, width: '48%', borderRadius: 6 }} />
+                </div>
+              </div>
             ))}
           </div>
         )}
@@ -647,11 +653,17 @@ export function CategoryBrowsePage() {
 
         <div ref={loadMoreSentinelRef} className="category-pagination-footer">
           {loadingMore && (
-            <span
-              className="category-pagination-spinner hud-spinner"
-              role="status"
-              aria-label="Loading more titles"
-            />
+            <div className="media-grid" style={{ width: '100%' }} role="status" aria-label="Loading more titles">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="media-card" aria-hidden="true">
+                  <div className="media-poster-wrap skeleton-pulse" />
+                  <div className="media-card-body" style={{ gap: 8 }}>
+                    <div className="skeleton-pulse" style={{ height: 14, width: '78%', borderRadius: 6 }} />
+                    <div className="skeleton-pulse" style={{ height: 11, width: '48%', borderRadius: 6 }} />
+                  </div>
+                </div>
+              ))}
+            </div>
           )}
           {loadMoreError && (
             <button

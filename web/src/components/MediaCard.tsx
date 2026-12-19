@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
   getQualityBadge,
@@ -16,6 +17,12 @@ interface Props {
 }
 
 export function MediaCard({ item, subtitleOverride, progressPercent, rankIndex, upcomingDateLabel }: Props) {
+  const [imgStatus, setImgStatus] = useState<'loading' | 'loaded' | 'error'>(item.posterUrl ? 'loading' : 'error');
+
+  useEffect(() => {
+    setImgStatus(item.posterUrl ? 'loading' : 'error');
+  }, [item.posterUrl]);
+
   const isAniListOnly = item.tmdbId <= 0 && Boolean(item.aniListId);
   const targetId = item.tmdbId > 0 ? item.tmdbId : (item.aniListId || item.id);
   const typePath = isAniListOnly ? 'anilist' : String(item.mediaType).toLowerCase();
@@ -29,12 +36,24 @@ export function MediaCard({ item, subtitleOverride, progressPercent, rankIndex, 
 
   const card = (
     <Link to={detailPath} state={{ mediaItem: item }} className="media-card">
-      <div className="media-poster-wrap">
-        {item.posterUrl ? (
-          <img src={item.posterUrl} alt={item.title} referrerPolicy="no-referrer" loading="lazy" decoding="async" />
+      <div className={`media-poster-wrap ${imgStatus === 'loading' ? 'skeleton-pulse' : ''}`}>
+        {item.posterUrl && imgStatus !== 'error' ? (
+          <img
+            src={item.posterUrl}
+            alt={item.title}
+            referrerPolicy="no-referrer"
+            loading="lazy"
+            decoding="async"
+            onLoad={() => setImgStatus('loaded')}
+            onError={() => setImgStatus('error')}
+            style={{
+              opacity: imgStatus === 'loaded' ? 1 : 0,
+              transition: 'opacity 180ms ease'
+            }}
+          />
         ) : (
-          <div style={{ width: '100%', height: '100%', display: 'grid', placeItems: 'center', color: 'var(--text-muted)', padding: 12, fontSize: '0.8rem' }}>
-            {item.title}
+          <div className="media-poster-fallback">
+            <span>{item.title}</span>
           </div>
         )}
         <div className="badge-row">

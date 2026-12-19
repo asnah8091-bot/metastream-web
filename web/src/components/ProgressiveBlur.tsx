@@ -54,7 +54,17 @@ export function ProgressiveBlur({
   layers = 7,
   className = ''
 }: ProgressiveBlurProps) {
-  const specs = buildProgressiveBlurLayers(startFraction, maxSigma, layers);
+  const allSpecs = buildProgressiveBlurLayers(startFraction, maxSigma, layers);
+  // Cap rendered DOM blur layers to 3 to stay inside mobile/desktop GPU tile budgets
+  // while keeping the same smooth progressive ramp from startFraction to maxSigma.
+  const specs =
+    allSpecs.length <= 3
+      ? allSpecs
+      : [
+          allSpecs[Math.floor((allSpecs.length - 1) * 0.28)]!,
+          allSpecs[Math.floor((allSpecs.length - 1) * 0.64)]!,
+          allSpecs[allSpecs.length - 1]!
+        ];
 
   return (
     <div className={`progressive-blur-root ${className}`.trim()}>
