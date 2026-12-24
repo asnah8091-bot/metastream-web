@@ -62,6 +62,7 @@ function defaultPreferences(existingId?: string): UserPreferencesState {
     subtitleBgOpacity: 'DEFAULT',
     subtitlePosition: 'NORMAL',
     subtitleEdgeStyle: 'DEFAULT',
+    profileAvatarId: 'default',
     autoSkipIntro: false,
     autoPlayNext: true,
     adultFilter: false

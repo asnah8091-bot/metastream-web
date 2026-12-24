@@ -5,10 +5,13 @@ import {
   AUDIO_ENHANCE_PRESETS,
   CONTENT_COUNTRIES,
   CONTENT_LANGUAGES,
+  PROFILE_AVATARS,
+  RECOMMENDED_PROFILE_NAMES,
   STREAM_SERVERS,
   SUBTITLE_STYLE_PRESETS,
   VIDEO_ENHANCE_PRESETS,
   type AudioEnhancePresetId,
+  type ProfileAvatarCategory,
   type VideoEnhancePresetId
 } from '@metaserch/shared';
 import { GlassPopoverSelect } from '../components/GlassPopoverSelect';
@@ -30,6 +33,7 @@ export function ProfilePage() {
   const prefs = store.preferences;
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(store.displayName);
+  const [avatarCategory, setAvatarCategory] = useState<'ALL' | ProfileAvatarCategory>('ALL');
   const [copiedId, setCopiedId] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
@@ -39,6 +43,11 @@ export function ProfilePage() {
     .slice(0, 2)
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('') || 'MS';
+
+  const activeAvatar = PROFILE_AVATARS.find((a) => a.id === prefs.profileAvatarId) ?? null;
+  const visibleAvatars = avatarCategory === 'ALL'
+    ? PROFILE_AVATARS
+    : PROFILE_AVATARS.filter((a) => a.category === avatarCategory);
 
   const savedTotal = store.watchLater.length + store.favorites.length;
 
@@ -85,22 +94,32 @@ export function ProfilePage() {
 
       <section className="surface-card" style={{ padding: 18, marginBottom: 22 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
-          <div
+          <button
+            type="button"
+            onClick={() => {
+              setNameDraft(store.displayName);
+              setEditingName((prev) => !prev);
+            }}
+            title="Edit profile photo and name"
             style={{
               width: 62,
               height: 62,
               borderRadius: 16,
-              background: 'linear-gradient(135deg, #FF1F2E 0%, #8B5CF6 100%)',
+              border: '2px solid rgba(255,255,255,0.16)',
+              background: activeAvatar
+                ? `linear-gradient(135deg, ${activeAvatar.colorStart} 0%, ${activeAvatar.colorEnd} 100%)`
+                : 'linear-gradient(135deg, #FF1F2E 0%, #8B5CF6 100%)',
               display: 'grid',
               placeItems: 'center',
-              fontSize: '1.35rem',
+              fontSize: '1.28rem',
               fontWeight: 900,
               color: '#ffffff',
-              flexShrink: 0
+              flexShrink: 0,
+              cursor: 'pointer'
             }}
           >
-            {initials}
-          </div>
+            {activeAvatar ? activeAvatar.mark : initials}
+          </button>
 
           <div style={{ flex: 1, minWidth: 200 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -158,6 +177,120 @@ export function ProfilePage() {
             </button>
           </div>
         </div>
+
+        {editingName && (
+          <div style={{ marginTop: 14, paddingTop: 14, borderTop: '1px solid var(--stroke-subtle)' }}>
+            <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--accent-cyan)', marginBottom: 8 }}>
+              Recommended Names
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
+              {RECOMMENDED_PROFILE_NAMES.map((suggested) => (
+                <button
+                  key={suggested}
+                  type="button"
+                  className={`pill-btn ${nameDraft === suggested ? 'active' : ''}`}
+                  style={{ padding: '4px 10px', fontSize: '0.75rem' }}
+                  onClick={() => {
+                    setNameDraft(suggested);
+                    setDisplayName(suggested);
+                  }}
+                >
+                  {suggested}
+                </button>
+              ))}
+            </div>
+
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 700, color: 'var(--accent-cyan)' }}>
+                Profile Photo (Anime, Movies, TV Shows)
+              </div>
+              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                {(['ALL', 'ANIME', 'MOVIE', 'TV'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    className={`pill-btn ${avatarCategory === cat ? 'active' : ''}`}
+                    style={{ padding: '3px 9px', fontSize: '0.72rem' }}
+                    onClick={() => setAvatarCategory(cat)}
+                  >
+                    {cat === 'ALL' ? 'All' : cat === 'ANIME' ? 'Anime' : cat === 'MOVIE' ? 'Movies' : 'TV Shows'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(74px, 1fr))', gap: 8 }}>
+              <button
+                type="button"
+                onClick={() => updatePreferences({ profileAvatarId: 'default' })}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 4,
+                  padding: '8px 6px',
+                  borderRadius: 12,
+                  background: 'var(--surface-secondary)',
+                  border: !activeAvatar ? '2px solid var(--accent-cyan)' : '1px solid var(--stroke-subtle)',
+                  color: 'var(--text-primary)',
+                  cursor: 'pointer'
+                }}
+              >
+                <span style={{
+                  width: 38,
+                  height: 38,
+                  borderRadius: 10,
+                  background: 'linear-gradient(135deg, #FF1F2E 0%, #8B5CF6 100%)',
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontSize: '0.82rem',
+                  fontWeight: 900,
+                  color: '#fff'
+                }}>
+                  {initials}
+                </span>
+                <span style={{ fontSize: '0.7rem', fontWeight: 700 }}>Initials</span>
+              </button>
+              {visibleAvatars.map((avatar) => {
+                const isSel = prefs.profileAvatarId === avatar.id;
+                return (
+                  <button
+                    key={avatar.id}
+                    type="button"
+                    onClick={() => updatePreferences({ profileAvatarId: avatar.id })}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      gap: 4,
+                      padding: '8px 6px',
+                      borderRadius: 12,
+                      background: 'var(--surface-secondary)',
+                      border: isSel ? '2px solid var(--accent-cyan)' : '1px solid var(--stroke-subtle)',
+                      color: 'var(--text-primary)',
+                      cursor: 'pointer'
+                    }}
+                  >
+                    <span style={{
+                      width: 38,
+                      height: 38,
+                      borderRadius: 10,
+                      background: `linear-gradient(135deg, ${avatar.colorStart} 0%, ${avatar.colorEnd} 100%)`,
+                      display: 'grid',
+                      placeItems: 'center',
+                      fontSize: '0.82rem',
+                      fontWeight: 900,
+                      color: '#fff'
+                    }}>
+                      {avatar.mark}
+                    </span>
+                    <span style={{ fontSize: '0.7rem', fontWeight: 700 }}>{avatar.label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         <div
           style={{

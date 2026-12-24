@@ -347,10 +347,45 @@ export interface UserPreferencesState {
   subtitleBgOpacity?: 'DEFAULT' | 'NONE' | 'SEMI' | 'SOLID';
   subtitlePosition?: 'LOW' | 'NORMAL' | 'HIGH';
   subtitleEdgeStyle?: 'DEFAULT' | 'OUTLINE' | 'SHADOW' | 'BOLD' | 'NONE';
+  profileAvatarId?: string;
   autoSkipIntro: boolean;
   autoPlayNext: boolean;
   adultFilter: boolean;
 }
+
+export type ProfileAvatarCategory = 'ANIME' | 'MOVIE' | 'TV';
+
+export interface ProfileAvatarPreset {
+  id: string;
+  label: string;
+  category: ProfileAvatarCategory;
+  mark: string;
+  colorStart: string;
+  colorEnd: string;
+}
+
+export const RECOMMENDED_PROFILE_NAMES: string[] = [
+  'MetaStream Viewer',
+  'Cinema Fan',
+  'Anime Scout',
+  'Series Binger',
+  'Night Watcher'
+];
+
+export const PROFILE_AVATARS: ProfileAvatarPreset[] = [
+  { id: 'anime_kitsune', label: 'Kitsune', category: 'ANIME', mark: 'KT', colorStart: '#E11D48', colorEnd: '#F97316' },
+  { id: 'anime_ronin', label: 'Ronin', category: 'ANIME', mark: 'RN', colorStart: '#06B6D4', colorEnd: '#0284C7' },
+  { id: 'anime_mecha', label: 'Mecha', category: 'ANIME', mark: 'MC', colorStart: '#3B82F6', colorEnd: '#6366F1' },
+  { id: 'anime_spirit', label: 'Spirit', category: 'ANIME', mark: 'SP', colorStart: '#8B5CF6', colorEnd: '#EC4899' },
+  { id: 'movie_noir', label: 'Noir', category: 'MOVIE', mark: 'NR', colorStart: '#334155', colorEnd: '#0F172A' },
+  { id: 'movie_scifi', label: 'Sci-Fi', category: 'MOVIE', mark: 'SF', colorStart: '#4F46E5', colorEnd: '#0EA5E9' },
+  { id: 'movie_action', label: 'Action', category: 'MOVIE', mark: 'AC', colorStart: '#D97706', colorEnd: '#DC2626' },
+  { id: 'movie_cinema', label: 'Cinema', category: 'MOVIE', mark: 'CN', colorStart: '#0F766E', colorEnd: '#14B8A6' },
+  { id: 'tv_binge', label: 'Binge', category: 'TV', mark: 'BG', colorStart: '#E11D48', colorEnd: '#9333EA' },
+  { id: 'tv_drama', label: 'Drama', category: 'TV', mark: 'DR', colorStart: '#059669', colorEnd: '#0D9488' },
+  { id: 'tv_mystery', label: 'Mystery', category: 'TV', mark: 'MY', colorStart: '#475569', colorEnd: '#312E81' },
+  { id: 'tv_series', label: 'Series', category: 'TV', mark: 'SR', colorStart: '#0284C7', colorEnd: '#2563EB' }
+];
 
 export interface AppStateBackup {
   version: number;
