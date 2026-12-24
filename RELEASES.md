@@ -6,7 +6,8 @@ Check the bottom of **Profile** inside the live site (`MetaStream vX.Y.Z (<commi
 
 | Version | Commit | Date (IST) | What Changed |
 | --- | --- | --- | --- |
-| `v1.0.16` | *(this commit)* | 2026-12-24 | Add animated end-of-rail **See More** card across all Discovery rails (TOP 10, Browse by Provider, Browse by Language, etc.) with smooth handoff animation from the top `See All` link. |
+| `v1.0.17` | *(this commit)* | 2026-12-24 | Revert `v1.0.16` end-of-rail See More handoff animation, restoring Discovery rails to the clean `v1.0.15` state (keeping HeroCarousel optimizations). |
+| `v1.0.16` | `11b0c0e` | 2026-12-24 | Add animated end-of-rail **See More** card across all Discovery rails (TOP 10, Browse by Provider, Browse by Language, etc.) with smooth handoff animation from the top `See All` link. |
 | `v1.0.15` | `16084ce` | 2026-12-24 | Smooth and optimize HeroCarousel sliding: zero-re-render ref-based drag, adjacent backdrop/logo preloading (`decoding="async"`, `fetchPriority="high"`), GPU-only hover/slide transitions, and `prefers-reduced-motion` support. |
 | `v1.0.14` | `ef0741a` | 2026-12-24 | Add recommended profile names and curated Anime, Movies, and TV Shows profile avatar picker in Profile matching Android `v1.0.12`. |
 | `v1.0.13` | `e6af7c2` | 2026-12-24 | Fix mid-playback embed failover guard, add `/api/subtitles/search` (OpenSubtitles v3 + TMDB fallback + signed `.vtt` proxy), always expose Subtitles tab with online search + `.VTT` download, and add full subtitle customization (color, background, position, edge/bold, extended sync offset). |
