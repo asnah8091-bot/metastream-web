@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { MediaItem } from '@metaserch/shared';
 import { MediaCard } from './MediaCard';
@@ -31,9 +31,9 @@ function formatShortDate(raw?: string, region?: string): string | undefined {
   return region ? `${fmt} (${region})` : fmt;
 }
 
-export function SeeAllLink({ to }: { to: string }) {
+export function SeeAllLink({ to, className = '' }: { to: string; className?: string }) {
   return (
-    <Link to={to} className="see-all-link">
+    <Link to={to} className={`see-all-link ${className}`.trim()}>
       <span>See All</span>
       <svg
         className="see-all-arrow"
@@ -68,7 +68,45 @@ export function MediaRail({
   subHeader = false,
   emptyMessage
 }: Props) {
+  const sectionRef = useRef<HTMLElement | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const [atEnd, setAtEnd] = useState(false);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    const section = sectionRef.current;
+    if (!el || !section || !seeAllTo || items.length === 0) {
+      section?.style.setProperty('--end-p', '0');
+      setAtEnd(false);
+      return;
+    }
+
+    let rafId = 0;
+    const updateProgress = () => {
+      rafId = 0;
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      const remaining = Math.max(0, maxScroll - el.scrollLeft);
+      const rampPx = 210;
+      const p = maxScroll <= 24 ? 0 : Math.max(0, Math.min(1, 1 - remaining / rampPx));
+      section.style.setProperty('--end-p', p.toFixed(3));
+      const nextAtEnd = p > 0.65;
+      setAtEnd((prev) => (prev === nextAtEnd ? prev : nextAtEnd));
+    };
+
+    const onScroll = () => {
+      if (!rafId) rafId = window.requestAnimationFrame(updateProgress);
+    };
+
+    updateProgress();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      el.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    };
+  }, [seeAllTo, items.length]);
+
   if (!loading && items.length === 0 && !emptyMessage && !filterBarSlot) return null;
 
   const scrollByPage = (dir: -1 | 1) => {
@@ -79,11 +117,14 @@ export function MediaRail({
   };
 
   return (
-    <section className={subHeader ? 'rail-sub-section' : 'rail-section'}>
+    <section
+      ref={sectionRef}
+      className={`${subHeader ? 'rail-sub-section' : 'rail-section'} ${seeAllTo ? 'has-end-see-more' : ''} ${atEnd ? 'is-at-end' : ''}`.trim()}
+    >
       {subHeader ? (
         <div className="rail-sub-header">
           <h3 className="rail-sub-title">{title}</h3>
-          {seeAllTo && <SeeAllLink to={seeAllTo} />}
+          {seeAllTo && <SeeAllLink to={seeAllTo} className="rail-top-see-all" />}
         </div>
       ) : (
         <div className="rail-header" style={{ flexWrap: 'wrap' }}>
@@ -96,7 +137,7 @@ export function MediaRail({
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             {rightSlot}
-            {seeAllTo && <SeeAllLink to={seeAllTo} />}
+            {seeAllTo && <SeeAllLink to={seeAllTo} className="rail-top-see-all" />}
           </div>
         </div>
       )}
@@ -126,14 +167,30 @@ export function MediaRail({
                 </div>
               </div>
             ))
-          : items.map((item, idx) => (
-              <MediaCard
-                key={`${item.mediaType}-${item.tmdbId || item.id}`}
-                item={item}
-                rankIndex={showRanks && idx < 10 ? idx : undefined}
-                upcomingDateLabel={upcomingRegion ? formatShortDate(item.releaseDate, upcomingRegion) : undefined}
-              />
-            ))}
+          : (
+            <>
+              {items.map((item, idx) => (
+                <MediaCard
+                  key={`${item.mediaType}-${item.tmdbId || item.id}`}
+                  item={item}
+                  rankIndex={showRanks && idx < 10 ? idx : undefined}
+                  upcomingDateLabel={upcomingRegion ? formatShortDate(item.releaseDate, upcomingRegion) : undefined}
+                />
+              ))}
+              {seeAllTo && items.length > 0 && (
+                <Link to={seeAllTo} className="rail-see-more-card" aria-label={`See more ${title}`}>
+                  <span className="rail-see-more-circle" aria-hidden="true">
+                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                      <polyline points="12 5 19 12 12 19" />
+                    </svg>
+                  </span>
+                  <span className="rail-see-more-title">See More</span>
+                  <span className="rail-see-more-sub">{title}</span>
+                </Link>
+              )}
+            </>
+          )}
         </div>
         <button
           type="button"
