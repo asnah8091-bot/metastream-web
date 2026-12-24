@@ -497,7 +497,6 @@ export function DiscoverPage() {
           subtitle="The most watched titles right now"
           accentColor="var(--accent-star)"
           items={(data?.trendingMovies ?? []).slice(0, 10)}
-          seeAllTo="/browse?type=MOVIES&sort=POPULAR"
           showRanks
           loading={loading}
         />
