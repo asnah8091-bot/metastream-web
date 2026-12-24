@@ -105,7 +105,7 @@ export function mapTmdbToMediaItem(
   };
 }
 
-async function tmdbGet<T = unknown>(pathWithQuery: string, cacheTtlMs: number = 15 * 60 * 1000): Promise<T | null> {
+export async function tmdbGet<T = unknown>(pathWithQuery: string, cacheTtlMs: number = 15 * 60 * 1000): Promise<T | null> {
   const { apiKey, readToken } = getTmdbAuth();
   if (!apiKey && !readToken) {
     throw new Error('TMDB_API_KEY or TMDB_READ_TOKEN is not configured in server/.env');

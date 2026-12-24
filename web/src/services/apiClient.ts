@@ -9,6 +9,7 @@ import type {
   SkipInterval,
   SortOption,
   StreamResolutionResponse,
+  SubtitleTrack,
   TorrentCategory,
   TorrentItem
 } from '@metaserch/shared';
@@ -199,6 +200,29 @@ export const apiClient = {
 
   getAniSkip(malId: number, episode: number, signal?: AbortSignal) {
     return fetchJson<{ intervals: SkipInterval[] }>(`/api/aniskip/${malId}/${episode}`, signal);
+  },
+
+  searchOnlineSubtitles(
+    params: {
+      tmdbId?: number;
+      imdbId?: string;
+      mediaType?: string;
+      season?: number;
+      episode?: number;
+      query?: string;
+      lang?: string;
+    },
+    signal?: AbortSignal
+  ) {
+    const qs = new URLSearchParams();
+    if (params.tmdbId) qs.set('tmdbId', String(params.tmdbId));
+    if (params.imdbId) qs.set('imdbId', params.imdbId);
+    if (params.mediaType) qs.set('mediaType', params.mediaType);
+    if (params.season) qs.set('season', String(params.season));
+    if (params.episode) qs.set('episode', String(params.episode));
+    if (params.query) qs.set('query', params.query);
+    if (params.lang) qs.set('lang', params.lang);
+    return fetchJson<{ tracks: SubtitleTrack[]; imdbId: string }>(`/api/subtitles/search?${qs.toString()}`, signal);
   },
 
   searchTorrents(q: string, category: TorrentCategory = 'ALL', signal?: AbortSignal) {

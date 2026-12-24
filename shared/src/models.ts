@@ -343,6 +343,10 @@ export interface UserPreferencesState {
   subtitlePresetId: string;
   subtitleSizeScale: number;
   subtitleOffsetMs: number;
+  subtitleTextColor?: 'DEFAULT' | 'WHITE' | 'YELLOW' | 'CYAN' | 'GREEN';
+  subtitleBgOpacity?: 'DEFAULT' | 'NONE' | 'SEMI' | 'SOLID';
+  subtitlePosition?: 'LOW' | 'NORMAL' | 'HIGH';
+  subtitleEdgeStyle?: 'DEFAULT' | 'OUTLINE' | 'SHADOW' | 'BOLD' | 'NONE';
   autoSkipIntro: boolean;
   autoPlayNext: boolean;
   adultFilter: boolean;

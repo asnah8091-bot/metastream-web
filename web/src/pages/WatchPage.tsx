@@ -943,7 +943,7 @@ export function WatchPage() {
         if (ev === 'play' || ev === 'playing' || ev === 'timeupdate' || ev === 'loaded' || ev === 'canplay') {
           embedConfirmedRef.current = true;
           setShowNextServerHint(false);
-        } else if (ev === 'error' && !isManualServerPinned) {
+        } else if (ev === 'error' && !isManualServerPinned && !embedConfirmedRef.current) {
           advanceToNextServer('Auto failover');
         }
       }
@@ -1312,7 +1312,13 @@ export function WatchPage() {
               <div
                 style={{
                   position: 'absolute',
-                  bottom: hudVisible && !locked ? 112 : 28,
+                  bottom: (() => {
+                    const pos = prefs.subtitlePosition || 'NORMAL';
+                    const base = hudVisible && !locked ? 112 : 28;
+                    if (pos === 'LOW') return Math.max(12, base - 16);
+                    if (pos === 'HIGH') return base + 56;
+                    return base;
+                  })(),
                   left: '50%',
                   transform: 'translateX(-50%)',
                   maxWidth: '88%',
@@ -1327,10 +1333,33 @@ export function WatchPage() {
                     display: 'inline-block',
                     padding: '6px 12px',
                     borderRadius: 6,
-                    color: activeSubPreset.cssColor,
-                    background: activeSubPreset.cssBg,
+                    color: (() => {
+                      switch (prefs.subtitleTextColor) {
+                        case 'WHITE': return '#FFFFFF';
+                        case 'YELLOW': return '#FFEB3B';
+                        case 'CYAN': return '#19C6E6';
+                        case 'GREEN': return '#69F0AE';
+                        default: return activeSubPreset.cssColor;
+                      }
+                    })(),
+                    background: (() => {
+                      switch (prefs.subtitleBgOpacity) {
+                        case 'NONE': return 'transparent';
+                        case 'SEMI': return 'rgba(0, 0, 0, 0.52)';
+                        case 'SOLID': return 'rgba(6, 10, 20, 0.92)';
+                        default: return activeSubPreset.cssBg;
+                      }
+                    })(),
                     fontSize: `${prefs.subtitleSizeScale}rem`,
-                    fontWeight: 600,
+                    fontWeight: prefs.subtitleEdgeStyle === 'BOLD' ? 800 : 600,
+                    textShadow: (() => {
+                      switch (prefs.subtitleEdgeStyle) {
+                        case 'NONE': return 'none';
+                        case 'SHADOW': return '0 2px 6px rgba(0,0,0,0.95)';
+                        case 'OUTLINE': return '-1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000';
+                        default: return '0 1px 3px rgba(0,0,0,0.8)';
+                      }
+                    })(),
                     lineHeight: 1.4,
                     whiteSpace: 'pre-line'
                   }}
@@ -1383,7 +1412,7 @@ export function WatchPage() {
               allowFullScreen
               referrerPolicy="no-referrer"
               onError={() => {
-                if (!isManualServerPinned) {
+                if (!isManualServerPinned && !embedConfirmedRef.current) {
                   advanceToNextServer('Auto failover');
                 }
               }}
@@ -1572,6 +1601,34 @@ export function WatchPage() {
         subtitles={subtitles}
         activeSubtitleUrl={activeSubtitleUrl}
         onSelectSubtitle={(sub) => setActiveSubtitleUrl(sub?.url ?? null)}
+        mediaTitle={media?.title || details?.title || ''}
+        onSearchOnlineSubtitles={async (query, lang) => {
+          const defaultTitle = (media?.title || details?.title || '').trim();
+          const trimmedQuery = query.trim();
+          const isCustomQuery =
+            trimmedQuery.length > 0 && trimmedQuery.toLowerCase() !== defaultTitle.toLowerCase();
+          const tmdbId = isAniListRoute ? (details?.tmdbId || 0) : numericId;
+          const useKnownIds = !isCustomQuery && (tmdbId > 0 || Boolean(media?.imdbId || details?.imdbId));
+          const res = await apiClient.searchOnlineSubtitles({
+            tmdbId: useKnownIds && tmdbId > 0 ? tmdbId : undefined,
+            imdbId: useKnownIds ? (media?.imdbId || details?.imdbId) : undefined,
+            mediaType: isSeries ? 'TV' : 'MOVIE',
+            season,
+            episode,
+            query: !useKnownIds && trimmedQuery ? trimmedQuery : undefined,
+            lang: lang && lang !== 'all' ? lang : undefined
+          });
+          if (res.tracks.length > 0) {
+            setSubtitles((prev) => {
+              const seen = new Set(prev.map((s) => s.url));
+              return [...prev, ...res.tracks.filter((t) => !seen.has(t.url))];
+            });
+            if (activeDirectUrl && !activeSubtitleUrl) {
+              setActiveSubtitleUrl(res.tracks[0]!.url);
+            }
+          }
+          return res.tracks;
+        }}
         servers={resolution?.availableServers ?? []}
         activeServerName={resolution?.serverName || effectiveServer}
         userPinnedServer={isManualServerPinned}

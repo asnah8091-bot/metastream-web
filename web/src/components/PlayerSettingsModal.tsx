@@ -42,6 +42,8 @@ interface Props {
   subtitles: SubtitleTrack[];
   activeSubtitleUrl: string | null;
   onSelectSubtitle: (sub: SubtitleTrack | null) => void;
+  onSearchOnlineSubtitles?: (query: string, lang: string) => Promise<SubtitleTrack[]>;
+  mediaTitle?: string;
   servers: Array<{
     name: string;
     primaryDomain: string;
@@ -64,6 +66,47 @@ const SIZE_PRESETS: Array<{ label: string; scale: number }> = [
   { label: 'Large', scale: 1.25 },
   { label: 'XL', scale: 1.5 }
 ];
+
+const SUB_TEXT_COLORS = [
+  { id: 'DEFAULT', label: 'Default' },
+  { id: 'WHITE', label: 'White' },
+  { id: 'YELLOW', label: 'Yellow' },
+  { id: 'CYAN', label: 'Cyan' },
+  { id: 'GREEN', label: 'Green' }
+] as const;
+
+const SUB_BG_OPTIONS = [
+  { id: 'DEFAULT', label: 'Default' },
+  { id: 'NONE', label: 'None' },
+  { id: 'SEMI', label: 'Semi' },
+  { id: 'SOLID', label: 'Solid' }
+] as const;
+
+const SUB_POSITION_OPTIONS = [
+  { id: 'LOW', label: 'Low' },
+  { id: 'NORMAL', label: 'Normal' },
+  { id: 'HIGH', label: 'High' }
+] as const;
+
+const SUB_EDGE_OPTIONS = [
+  { id: 'DEFAULT', label: 'Default' },
+  { id: 'OUTLINE', label: 'Outline' },
+  { id: 'SHADOW', label: 'Shadow' },
+  { id: 'BOLD', label: 'Bold' },
+  { id: 'NONE', label: 'None' }
+] as const;
+
+const SUB_SEARCH_LANGS = [
+  { id: 'all', label: 'All' },
+  { id: 'en', label: 'English' },
+  { id: 'hi', label: 'Hindi' },
+  { id: 'es', label: 'Spanish' },
+  { id: 'ja', label: 'Japanese' },
+  { id: 'fr', label: 'French' },
+  { id: 'pt', label: 'Portuguese' },
+  { id: 'ar', label: 'Arabic' },
+  { id: 'ko', label: 'Korean' }
+] as const;
 
 function ActiveCheckIcon() {
   return (
@@ -93,6 +136,8 @@ export function PlayerSettingsModal({
   subtitles,
   activeSubtitleUrl,
   onSelectSubtitle,
+  onSearchOnlineSubtitles,
+  mediaTitle = '',
   servers,
   activeServerName,
   userPinnedServer,
@@ -105,10 +150,18 @@ export function PlayerSettingsModal({
   const store = useAppStore();
   const prefs = store.preferences;
   const [tab, setTab] = useState<SettingsDrawerTab>(initialTab);
+  const [subQuery, setSubQuery] = useState(mediaTitle);
+  const [subLang, setSubLang] = useState('all');
+  const [subSearching, setSubSearching] = useState(false);
+  const [subSearchMsg, setSubSearchMsg] = useState('');
 
   useEffect(() => {
-    if (open) setTab(initialTab);
-  }, [open, initialTab]);
+    if (open) {
+      setTab(initialTab);
+      if (mediaTitle) setSubQuery(mediaTitle);
+      setSubSearchMsg('');
+    }
+  }, [open, initialTab, mediaTitle]);
 
   if (!open) return null;
 
@@ -116,7 +169,8 @@ export function PlayerSettingsModal({
   const activeVideoPreset = VIDEO_ENHANCE_PRESETS.find((v) => v.id === activeEnhanceMode) ?? VIDEO_ENHANCE_PRESETS[0]!;
   const visibleServers = servers.filter((srv) => !isAnime || Boolean(srv.isDub) === isDub);
   const currentAudioBadge = AUDIO_ENHANCE_PRESETS.find((a) => a.id === prefs.audioEnhanceMode)?.badge;
-  const showSidebar = playbackMode !== 'embed';
+  const isDirectMode = playbackMode !== 'embed';
+  const showSidebar = true;
   const activeServerObj = servers.find((s) => s.name === activeServerName);
   const isVivariumActive =
     activeServerName.toLowerCase().includes('vivarium') ||
@@ -150,18 +204,22 @@ export function PlayerSettingsModal({
                 <span>Sources</span>
                 <span className="badge badge-upcoming" style={{ fontSize: '0.68rem' }}>{visibleServers.length}</span>
               </button>
-              <button className={`player-drawer-tab ${tab === 'QUALITY' ? 'active' : ''}`} onClick={() => setTab('QUALITY')}>
-                <span>Quality</span>
-                <span className="badge badge-rating" style={{ fontSize: '0.66rem' }}>
-                  {activeEnhanceMode === 'OFF' ? 'Auto' : activeVideoPreset.badge}
-                </span>
-              </button>
-              <button className={`player-drawer-tab ${tab === 'AUDIO' ? 'active' : ''}`} onClick={() => setTab('AUDIO')}>
-                <span>Audio</span>
-                <span className="badge badge-rating" style={{ fontSize: '0.66rem' }}>
-                  {prefs.audioEnhanceMode !== 'OFF' ? currentAudioBadge : Math.max(1, audioTracks.length)}
-                </span>
-              </button>
+              {isDirectMode && (
+                <button className={`player-drawer-tab ${tab === 'QUALITY' ? 'active' : ''}`} onClick={() => setTab('QUALITY')}>
+                  <span>Quality</span>
+                  <span className="badge badge-rating" style={{ fontSize: '0.66rem' }}>
+                    {activeEnhanceMode === 'OFF' ? 'Auto' : activeVideoPreset.badge}
+                  </span>
+                </button>
+              )}
+              {isDirectMode && (
+                <button className={`player-drawer-tab ${tab === 'AUDIO' ? 'active' : ''}`} onClick={() => setTab('AUDIO')}>
+                  <span>Audio</span>
+                  <span className="badge badge-rating" style={{ fontSize: '0.66rem' }}>
+                    {prefs.audioEnhanceMode !== 'OFF' ? currentAudioBadge : Math.max(1, audioTracks.length)}
+                  </span>
+                </button>
+              )}
               <button className={`player-drawer-tab ${tab === 'SUBTITLES' ? 'active' : ''}`} onClick={() => setTab('SUBTITLES')}>
                 <span>Subtitles</span>
                 <span className="badge badge-rating" style={{ fontSize: '0.66rem' }}>{subtitles.length}</span>
@@ -474,40 +532,190 @@ export function PlayerSettingsModal({
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 <div>
                   <h3 style={{ margin: '0 0 2px', fontSize: '1rem' }}>Subtitles</h3>
-                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Captions and subtitle languages</div>
+                  <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
+                    {isDirectMode
+                      ? 'Search online captions and customize appearance'
+                      : 'Search online subtitles (download .VTT; embedded iframes block direct caption injection)'}
+                  </div>
                 </div>
 
+                {onSearchOnlineSubtitles && (
+                  <div className="surface-card" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+                    <div style={{ fontWeight: 700, fontSize: '0.86rem' }}>Search Online Subtitles</div>
+                    <form
+                      style={{ display: 'flex', gap: 8 }}
+                      onSubmit={async (e) => {
+                        e.preventDefault();
+                        setSubSearching(true);
+                        setSubSearchMsg('');
+                        try {
+                          const found = await onSearchOnlineSubtitles(subQuery.trim(), subLang);
+                          setSubSearchMsg(
+                            found.length > 0
+                              ? `Found ${found.length} online subtitle track(s).`
+                              : 'No matching online subtitles found. Try editing the title or language.'
+                          );
+                        } catch {
+                          setSubSearchMsg('Subtitle search failed. Please retry.');
+                        } finally {
+                          setSubSearching(false);
+                        }
+                      }}
+                    >
+                      <input
+                        type="search"
+                        value={subQuery}
+                        onChange={(e) => setSubQuery(e.target.value)}
+                        placeholder="Search title for subtitles..."
+                        aria-label="Subtitle search title"
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          minHeight: 38,
+                          borderRadius: 10,
+                          border: '1px solid var(--stroke-subtle)',
+                          background: '#0d1628',
+                          color: 'var(--text-primary)',
+                          padding: '6px 10px',
+                          fontSize: '0.84rem'
+                        }}
+                      />
+                      <button
+                        type="submit"
+                        className="pill-btn active"
+                        disabled={subSearching}
+                        style={{ flexShrink: 0, padding: '6px 14px', fontSize: '0.8rem' }}
+                      >
+                        {subSearching ? 'Searching...' : 'Search'}
+                      </button>
+                    </form>
+                    <div className="horiz-chips-scroll">
+                      {SUB_SEARCH_LANGS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          className={`pill-btn ${subLang === opt.id ? 'active' : ''}`}
+                          style={{ flexShrink: 0, padding: '4px 10px', fontSize: '0.74rem' }}
+                          onClick={() => setSubLang(opt.id)}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                    {subSearchMsg && (
+                      <div style={{ fontSize: '0.76rem', color: 'var(--text-muted)' }}>{subSearchMsg}</div>
+                    )}
+                  </div>
+                )}
+
                 <div className="surface-card" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
-                  <div style={{ fontWeight: 700, fontSize: '0.86rem' }}>Style &amp; Text Size</div>
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {SUBTITLE_STYLE_PRESETS.map((stylePreset) => (
-                      <button
-                        key={stylePreset.id}
-                        className={`pill-btn ${prefs.subtitlePresetId === stylePreset.id ? 'active' : ''}`}
-                        style={{ padding: '5px 10px', fontSize: '0.78rem' }}
-                        onClick={() => updatePreferences({ subtitlePresetId: stylePreset.id })}
-                      >
-                        {stylePreset.label}
-                      </button>
-                    ))}
+                  <div style={{ fontWeight: 700, fontSize: '0.86rem' }}>Subtitle Customization</div>
+
+                  <div>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: 6 }}>Preset</div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {SUBTITLE_STYLE_PRESETS.map((stylePreset) => (
+                        <button
+                          key={stylePreset.id}
+                          className={`pill-btn ${prefs.subtitlePresetId === stylePreset.id ? 'active' : ''}`}
+                          style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                          onClick={() => updatePreferences({ subtitlePresetId: stylePreset.id })}
+                        >
+                          {stylePreset.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {SIZE_PRESETS.map((sz) => (
-                      <button
-                        key={sz.label}
-                        className={`pill-btn ${Math.abs(prefs.subtitleSizeScale - sz.scale) < 0.08 ? 'active' : ''}`}
-                        style={{ padding: '5px 10px', fontSize: '0.78rem' }}
-                        onClick={() => updatePreferences({ subtitleSizeScale: sz.scale })}
-                      >
-                        {sz.label}
-                      </button>
-                    ))}
+                  <div>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: 6 }}>Text Size</div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {SIZE_PRESETS.map((sz) => (
+                        <button
+                          key={sz.label}
+                          className={`pill-btn ${Math.abs(prefs.subtitleSizeScale - sz.scale) < 0.08 ? 'active' : ''}`}
+                          style={{ padding: '5px 10px', fontSize: '0.78rem' }}
+                          onClick={() => updatePreferences({ subtitleSizeScale: sz.scale })}
+                        >
+                          {sz.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
-                  <label style={{ display: 'flex', flexDirection: 'column', gap: 3 }}>
-                    <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Sync Offset: {prefs.subtitleOffsetMs} ms</span>
-                    <input type="range" min={-3000} max={3000} step={250} value={prefs.subtitleOffsetMs} onChange={(e) => updatePreferences({ subtitleOffsetMs: Number(e.target.value) })} />
+                  <div>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: 6 }}>Text Color</div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {SUB_TEXT_COLORS.map((col) => (
+                        <button
+                          key={col.id}
+                          className={`pill-btn ${(prefs.subtitleTextColor || 'DEFAULT') === col.id ? 'active' : ''}`}
+                          style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                          onClick={() => updatePreferences({ subtitleTextColor: col.id })}
+                        >
+                          {col.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: 6 }}>Background</div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {SUB_BG_OPTIONS.map((bg) => (
+                        <button
+                          key={bg.id}
+                          className={`pill-btn ${(prefs.subtitleBgOpacity || 'DEFAULT') === bg.id ? 'active' : ''}`}
+                          style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                          onClick={() => updatePreferences({ subtitleBgOpacity: bg.id })}
+                        >
+                          {bg.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)', marginBottom: 6 }}>Position &amp; Edge</div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 6 }}>
+                      {SUB_POSITION_OPTIONS.map((pos) => (
+                        <button
+                          key={pos.id}
+                          className={`pill-btn ${(prefs.subtitlePosition || 'NORMAL') === pos.id ? 'active' : ''}`}
+                          style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                          onClick={() => updatePreferences({ subtitlePosition: pos.id })}
+                        >
+                          {pos.label}
+                        </button>
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      {SUB_EDGE_OPTIONS.map((edge) => (
+                        <button
+                          key={edge.id}
+                          className={`pill-btn ${(prefs.subtitleEdgeStyle || 'DEFAULT') === edge.id ? 'active' : ''}`}
+                          style={{ padding: '5px 10px', fontSize: '0.76rem' }}
+                          onClick={() => updatePreferences({ subtitleEdgeStyle: edge.id })}
+                        >
+                          {edge.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <span style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>Sync Offset: {prefs.subtitleOffsetMs} ms</span>
+                      <button
+                        type="button"
+                        className="see-all-link"
+                        style={{ fontSize: '0.74rem', padding: 0 }}
+                        onClick={() => updatePreferences({ subtitleOffsetMs: 0 })}
+                      >
+                        Reset
+                      </button>
+                    </div>
+                    <input type="range" min={-10000} max={10000} step={250} value={prefs.subtitleOffsetMs} onChange={(e) => updatePreferences({ subtitleOffsetMs: Number(e.target.value) })} />
                   </label>
                 </div>
 
@@ -526,20 +734,37 @@ export function PlayerSettingsModal({
                     {activeSubtitleUrl === null && <ActiveCheckIcon />}
                   </button>
                   {subtitles.map((sub) => (
-                    <button
+                    <div
                       key={sub.url}
                       className="surface-card"
                       style={{
-                        padding: '10px 12px',
+                        padding: '8px 10px',
                         display: 'flex',
+                        alignItems: 'center',
                         justifyContent: 'space-between',
+                        gap: 8,
                         borderColor: activeSubtitleUrl === sub.url ? 'var(--accent-cyan)' : 'var(--stroke-subtle)'
                       }}
-                      onClick={() => onSelectSubtitle(sub)}
                     >
-                      <span>{sub.label}</span>
-                      {activeSubtitleUrl === sub.url && <ActiveCheckIcon />}
-                    </button>
+                      <button
+                        type="button"
+                        style={{ flex: 1, textAlign: 'left', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, minWidth: 0 }}
+                        onClick={() => onSelectSubtitle(sub)}
+                      >
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', fontSize: '0.84rem' }}>{sub.label}</span>
+                        {activeSubtitleUrl === sub.url && <ActiveCheckIcon />}
+                      </button>
+                      <a
+                        href={sub.vttProxyUrl || sub.url}
+                        download={`${sub.language || 'subtitle'}.vtt`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="pill-btn"
+                        style={{ flexShrink: 0, padding: '4px 9px', fontSize: '0.72rem' }}
+                      >
+                        .VTT
+                      </a>
+                    </div>
                   ))}
                 </div>
               </div>

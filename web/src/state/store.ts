@@ -58,6 +58,10 @@ function defaultPreferences(existingId?: string): UserPreferencesState {
     subtitlePresetId: 'CLASSIC',
     subtitleSizeScale: 1,
     subtitleOffsetMs: 0,
+    subtitleTextColor: 'DEFAULT',
+    subtitleBgOpacity: 'DEFAULT',
+    subtitlePosition: 'NORMAL',
+    subtitleEdgeStyle: 'DEFAULT',
     autoSkipIntro: false,
     autoPlayNext: true,
     adultFilter: false

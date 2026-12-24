@@ -6,7 +6,8 @@ Check the bottom of **Profile** inside the live site (`MetaStream vX.Y.Z (<commi
 
 | Version | Commit | Date (IST) | What Changed |
 | --- | --- | --- | --- |
-| `v1.0.12` | *(this commit)* | 2026-12-19 | Add Vercel Web Analytics (`@vercel/analytics/react`) in `App.tsx` and exclude `/_vercel/` from SPA/SW rewrites. |
+| `v1.0.13` | *(this commit)* | 2026-12-24 | Fix mid-playback embed failover guard, add `/api/subtitles/search` (OpenSubtitles v3 + TMDB fallback + signed `.vtt` proxy), always expose Subtitles tab with online search + `.VTT` download, and add full subtitle customization (color, background, position, edge/bold, extended sync offset). |
+| `v1.0.12` | `cf7b0ad` | 2026-12-19 | Add Vercel Web Analytics (`@vercel/analytics/react`) in `App.tsx` and exclude `/_vercel/` from SPA/SW rewrites. |
 | `v1.0.11` | `0cb3169` | 2026-12-19 | Lock Back button to the exact same top-left coordinates (`top: 10px + safe-top`, `left: 16px`, full-width) across Detail, Browse, Calendar, Watch Later, Settings, and Legal pages. |
 | `v1.0.10` | `59aa49f` | 2026-12-19 | Add `Provider` and `Language` dropdown filter pills on Movies and TV Shows browse pages matching Android `v1.0.4`. |
 | `v1.0.9` | `86da3d9` | 2026-12-19 | Scale up dropdown pills (`.glass-pill-trigger`) and `See All` / `Notify All` links (`.see-all-link`) on large desktop screens (`>= 900px`). |

@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApp } from './index.js';
+import { parseOpenSubtitlesV3Tracks } from './subtitlesAndSkipRouter.js';
 
 describe('server API routes and embed-only stream resolution', () => {
   let server: http.Server;
@@ -86,5 +87,29 @@ describe('server API routes and embed-only stream resolution', () => {
     });
     expect(httpsRes.headers.get('content-security-policy')).toContain('upgrade-insecure-requests');
     expect(httpsRes.headers.get('strict-transport-security')).toBeTruthy();
+  });
+
+  it('parses and filters OpenSubtitles v3 tracks and handles empty subtitle search', async () => {
+    const sample = [
+      { id: '1', url: 'https://subs.example.com/en1.srt', lang: 'eng', movieReleaseName: '1080p.WEB' },
+      { id: '2', url: 'https://subs.example.com/hi1.srt', lang: 'hin', subtitleFileName: 'movie.hi.srt' },
+      { id: '3', url: 'http://127.0.0.1/evil.srt', lang: 'eng', subtitleFileName: 'bad.srt' },
+      { id: '4', url: 'https://subs.example.com/hi2.vtt', lang: 'hin', subtitleFileName: 'movie2.hi.vtt' }
+    ];
+    const allTracks = parseOpenSubtitlesV3Tracks(sample);
+    expect(allTracks.length).toBe(3);
+    expect(allTracks[0]!.language).toBe('en');
+    expect(allTracks[0]!.vttProxyUrl).toContain('/api/subtitles/vtt?url=');
+    expect(allTracks[0]!.vttProxyUrl).toContain('&sig=');
+
+    const hindiOnly = parseOpenSubtitlesV3Tracks(sample, 'hi');
+    expect(hindiOnly.length).toBe(2);
+    expect(hindiOnly.every((t) => t.language === 'hi')).toBe(true);
+    expect(hindiOnly.some((t) => t.mimeType === 'text/vtt')).toBe(true);
+
+    const emptySearch = await fetch(`${baseUrl}/api/subtitles/search`);
+    expect(emptySearch.status).toBe(200);
+    const body = await emptySearch.json() as { tracks: unknown[]; imdbId: string };
+    expect(body).toEqual({ tracks: [], imdbId: '' });
   });
 });
