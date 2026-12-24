@@ -6,6 +6,7 @@ Check the bottom of **Profile** inside the live site (`MetaStream vX.Y.Z (<commi
 
 | Version | Commit | Date (IST) | What Changed |
 | --- | --- | --- | --- |
+| `v1.0.19` | *(this commit)* | 2026-12-25 | Add Firebase Authentication (Google Sign-In + Email/Password) and Cloud Firestore cross-platform sync (history, watched status, watchlist, favorites, reminders, profile name/avatar); replace 2-letter avatar badges with 12 illustrated Anime, Movies, and TV Shows character/poster avatars plus Google photo support and recommended names in Edit Profile. |
 | `v1.0.18` | *(this commit)* | 2026-12-24 | Remove the `See All` option from **TOP 10 on MetaStream** and align Web & Android version numbers to `v1.0.18`. |
 | `v1.0.17` | `61efaec` | 2026-12-24 | Revert `v1.0.16` end-of-rail See More handoff animation, restoring Discovery rails to the clean `v1.0.15` state (keeping HeroCarousel optimizations). |
 | `v1.0.16` | `11b0c0e` | 2026-12-24 | Add animated end-of-rail **See More** card across all Discovery rails (TOP 10, Browse by Provider, Browse by Language, etc.) with smooth handoff animation from the top `See All` link. |

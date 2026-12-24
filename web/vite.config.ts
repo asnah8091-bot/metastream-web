@@ -40,7 +40,7 @@ export default defineConfig({
         type: 'module'
       },
       injectManifest: {
-        globPatterns: ['**/*.{js,css,html,png,svg,webp,woff2}'],
+        globPatterns: ['**/*.{js,css,html,png,svg,webp,jpg,woff2}'],
         globIgnores: ['**/google*.html']
       },
       manifest: {

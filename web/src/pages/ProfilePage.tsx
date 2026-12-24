@@ -16,6 +16,15 @@ import {
 } from '@metaserch/shared';
 import { GlassPopoverSelect } from '../components/GlassPopoverSelect';
 import { SeeAllLink } from '../components/MediaRail';
+import { buildRecommendedNames } from '../services/cloudSyncMerge';
+import {
+  signInWithEmailAccount,
+  signInWithGoogleAccount,
+  signOutCloudAccount,
+  signUpWithEmailAccount,
+  syncWithCloud,
+  useCloudAccountState
+} from '../services/firebaseSync';
 import { requestEpisodeNotificationPermission } from '../services/installAndNotify';
 import {
   applyAudioPreset,
@@ -31,11 +40,17 @@ import {
 export function ProfilePage() {
   const store = useAppStore();
   const prefs = store.preferences;
+  const cloud = useCloudAccountState();
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(store.displayName);
   const [avatarCategory, setAvatarCategory] = useState<'ALL' | ProfileAvatarCategory>('ALL');
   const [copiedId, setCopiedId] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
+  const [showEmailForm, setShowEmailForm] = useState(false);
+  const [emailInput, setEmailInput] = useState('');
+  const [passwordInput, setPasswordInput] = useState('');
+  const [authBusy, setAuthBusy] = useState(false);
+  const [googleImgBroken, setGoogleImgBroken] = useState(false);
 
   const initials = store.displayName
     .split(/\s+/)
@@ -45,6 +60,9 @@ export function ProfilePage() {
     .join('') || 'MS';
 
   const activeAvatar = PROFILE_AVATARS.find((a) => a.id === prefs.profileAvatarId) ?? null;
+  const useGooglePhoto = prefs.profileAvatarId === 'google' && Boolean(cloud.googlePhotoUrl) && !googleImgBroken;
+  const heroAvatarImage = useGooglePhoto ? cloud.googlePhotoUrl : activeAvatar?.imageUrl ?? null;
+  const recommendedNames = buildRecommendedNames(cloud.googleName, cloud.email);
   const visibleAvatars = avatarCategory === 'ALL'
     ? PROFILE_AVATARS
     : PROFILE_AVATARS.filter((a) => a.category === avatarCategory);
@@ -102,10 +120,12 @@ export function ProfilePage() {
             }}
             title="Edit profile photo and name"
             style={{
-              width: 62,
-              height: 62,
+              width: 66,
+              height: 66,
+              padding: 0,
+              overflow: 'hidden',
               borderRadius: 16,
-              border: '2px solid rgba(255,255,255,0.16)',
+              border: '2px solid rgba(255,255,255,0.18)',
               background: activeAvatar
                 ? `linear-gradient(135deg, ${activeAvatar.colorStart} 0%, ${activeAvatar.colorEnd} 100%)`
                 : 'linear-gradient(135deg, #FF1F2E 0%, #8B5CF6 100%)',
@@ -118,7 +138,18 @@ export function ProfilePage() {
               cursor: 'pointer'
             }}
           >
-            {activeAvatar ? activeAvatar.mark : initials}
+            {heroAvatarImage ? (
+              <img
+                src={heroAvatarImage}
+                alt={activeAvatar?.label ?? 'Profile photo'}
+                onError={() => {
+                  if (useGooglePhoto) setGoogleImgBroken(true);
+                }}
+                style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+              />
+            ) : (
+              initials
+            )}
           </button>
 
           <div style={{ flex: 1, minWidth: 200 }}>
@@ -184,7 +215,7 @@ export function ProfilePage() {
               Recommended Names
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 14 }}>
-              {RECOMMENDED_PROFILE_NAMES.map((suggested) => (
+              {recommendedNames.map((suggested) => (
                 <button
                   key={suggested}
                   type="button"
@@ -219,7 +250,35 @@ export function ProfilePage() {
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(74px, 1fr))', gap: 8 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))', gap: 8 }}>
+              {cloud.googlePhotoUrl && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setGoogleImgBroken(false);
+                    updatePreferences({ profileAvatarId: 'google' });
+                  }}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 4,
+                    padding: '6px',
+                    borderRadius: 12,
+                    background: 'var(--surface-secondary)',
+                    border: prefs.profileAvatarId === 'google' ? '2px solid var(--accent-cyan)' : '1px solid var(--stroke-subtle)',
+                    color: 'var(--text-primary)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <img
+                    src={cloud.googlePhotoUrl}
+                    alt="Google Account"
+                    style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'cover', display: 'block' }}
+                  />
+                  <span style={{ fontSize: '0.7rem', fontWeight: 700 }}>Google</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => updatePreferences({ profileAvatarId: 'default' })}
@@ -228,22 +287,22 @@ export function ProfilePage() {
                   flexDirection: 'column',
                   alignItems: 'center',
                   gap: 4,
-                  padding: '8px 6px',
+                  padding: '6px',
                   borderRadius: 12,
                   background: 'var(--surface-secondary)',
-                  border: !activeAvatar ? '2px solid var(--accent-cyan)' : '1px solid var(--stroke-subtle)',
+                  border: !activeAvatar && !useGooglePhoto ? '2px solid var(--accent-cyan)' : '1px solid var(--stroke-subtle)',
                   color: 'var(--text-primary)',
                   cursor: 'pointer'
                 }}
               >
                 <span style={{
-                  width: 38,
-                  height: 38,
+                  width: 52,
+                  height: 52,
                   borderRadius: 10,
                   background: 'linear-gradient(135deg, #FF1F2E 0%, #8B5CF6 100%)',
                   display: 'grid',
                   placeItems: 'center',
-                  fontSize: '0.82rem',
+                  fontSize: '0.92rem',
                   fontWeight: 900,
                   color: '#fff'
                 }}>
@@ -263,7 +322,7 @@ export function ProfilePage() {
                       flexDirection: 'column',
                       alignItems: 'center',
                       gap: 4,
-                      padding: '8px 6px',
+                      padding: '6px',
                       borderRadius: 12,
                       background: 'var(--surface-secondary)',
                       border: isSel ? '2px solid var(--accent-cyan)' : '1px solid var(--stroke-subtle)',
@@ -271,19 +330,19 @@ export function ProfilePage() {
                       cursor: 'pointer'
                     }}
                   >
-                    <span style={{
-                      width: 38,
-                      height: 38,
-                      borderRadius: 10,
-                      background: `linear-gradient(135deg, ${avatar.colorStart} 0%, ${avatar.colorEnd} 100%)`,
-                      display: 'grid',
-                      placeItems: 'center',
-                      fontSize: '0.82rem',
-                      fontWeight: 900,
-                      color: '#fff'
-                    }}>
-                      {avatar.mark}
-                    </span>
+                    <img
+                      src={avatar.imageUrl}
+                      alt={avatar.label}
+                      loading="lazy"
+                      style={{
+                        width: 52,
+                        height: 52,
+                        borderRadius: 10,
+                        objectFit: 'cover',
+                        display: 'block',
+                        background: `linear-gradient(135deg, ${avatar.colorStart} 0%, ${avatar.colorEnd} 100%)`
+                      }}
+                    />
                     <span style={{ fontSize: '0.7rem', fontWeight: 700 }}>{avatar.label}</span>
                   </button>
                 );
@@ -598,6 +657,171 @@ export function ProfilePage() {
       </section>
 
       <section className="rail-section">
+        <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.08em', marginBottom: 8 }}>
+          ACCOUNT &amp; CLOUD SYNC
+        </div>
+        <div className="surface-card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 12, marginBottom: 18 }}>
+          <div>
+            <div style={{ fontWeight: 800, fontSize: '1rem' }}>
+              {cloud.uid
+                ? `Signed in: ${cloud.email || cloud.googleName || 'Cloud Account'}`
+                : 'Sign In to Sync Across Web & Android'}
+            </div>
+            <div style={{ fontSize: '0.82rem', color: cloud.errorMessage ? 'var(--accent-red)' : 'var(--text-muted)', marginTop: 4, lineHeight: 1.45 }}>
+              {cloud.errorMessage || cloud.statusText}
+            </div>
+          </div>
+
+          {cloud.uid ? (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+              <button
+                type="button"
+                className="pill-btn active"
+                disabled={cloud.syncing}
+                onClick={() => void syncWithCloud()}
+              >
+                {cloud.syncing ? 'Syncing...' : 'Sync Now'}
+              </button>
+              <button
+                type="button"
+                className="pill-btn"
+                onClick={() => {
+                  setNameDraft(store.displayName);
+                  setEditingName(true);
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+              >
+                Customize Name &amp; Photo
+              </button>
+              <button
+                type="button"
+                className="pill-btn"
+                style={{ borderColor: 'rgba(255,69,58,0.45)', color: 'var(--accent-red)' }}
+                onClick={() => {
+                  void signOutCloudAccount().then(() => {
+                    setStatusMessage('Signed out. Your local history and lists remain saved on this device.');
+                  });
+                }}
+              >
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
+                <button
+                  type="button"
+                  className="pill-btn active"
+                  disabled={authBusy || cloud.syncing}
+                  onClick={async () => {
+                    setAuthBusy(true);
+                    try {
+                      await signInWithGoogleAccount();
+                      setStatusMessage('Signed in with Google and synced your MetaStream data.');
+                    } catch {
+                      // Error shown in status banner
+                    } finally {
+                      setAuthBusy(false);
+                    }
+                  }}
+                >
+                  {authBusy ? 'Connecting...' : 'Sign in with Google'}
+                </button>
+                <button
+                  type="button"
+                  className="pill-btn"
+                  onClick={() => setShowEmailForm((v) => !v)}
+                >
+                  {showEmailForm ? 'Hide Email Form' : 'Use Email & Password'}
+                </button>
+              </div>
+
+              {showEmailForm && (
+                <form
+                  onSubmit={async (e) => {
+                    e.preventDefault();
+                    if (!emailInput.trim() || passwordInput.length < 6) {
+                      setStatusMessage('Enter a valid email and a password of at least 6 characters.');
+                      return;
+                    }
+                    setAuthBusy(true);
+                    try {
+                      await signInWithEmailAccount(emailInput, passwordInput);
+                      setPasswordInput('');
+                      setShowEmailForm(false);
+                      setStatusMessage('Signed in and synced cloud data.');
+                    } catch {
+                      // Error surfaced via cloud.errorMessage
+                    } finally {
+                      setAuthBusy(false);
+                    }
+                  }}
+                  style={{ display: 'flex', flexDirection: 'column', gap: 8, paddingTop: 4 }}
+                >
+                  <input
+                    type="email"
+                    required
+                    value={emailInput}
+                    onChange={(e) => setEmailInput(e.target.value)}
+                    placeholder="Email address"
+                    style={{
+                      background: 'var(--surface-secondary)',
+                      border: '1px solid var(--stroke-subtle)',
+                      borderRadius: 10,
+                      padding: '8px 12px',
+                      color: 'var(--text-primary)'
+                    }}
+                  />
+                  <input
+                    type="password"
+                    required
+                    minLength={6}
+                    value={passwordInput}
+                    onChange={(e) => setPasswordInput(e.target.value)}
+                    placeholder="Password (min 6 characters)"
+                    style={{
+                      background: 'var(--surface-secondary)',
+                      border: '1px solid var(--stroke-subtle)',
+                      borderRadius: 10,
+                      padding: '8px 12px',
+                      color: 'var(--text-primary)'
+                    }}
+                  />
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                    <button type="submit" className="pill-btn active" disabled={authBusy}>
+                      Sign In
+                    </button>
+                    <button
+                      type="button"
+                      className="pill-btn"
+                      disabled={authBusy}
+                      onClick={async () => {
+                        if (!emailInput.trim() || passwordInput.length < 6) {
+                          setStatusMessage('Enter a valid email and a password of at least 6 characters.');
+                          return;
+                        }
+                        setAuthBusy(true);
+                        try {
+                          await signUpWithEmailAccount(emailInput, passwordInput, store.displayName);
+                          setPasswordInput('');
+                          setShowEmailForm(false);
+                          setStatusMessage('Created cloud account and uploaded your current MetaStream data.');
+                        } catch {
+                          // Error surfaced via cloud.errorMessage
+                        } finally {
+                          setAuthBusy(false);
+                        }
+                      }}
+                    >
+                      Create Account
+                    </button>
+                  </div>
+                </form>
+              )}
+            </>
+          )}
+        </div>
+
         <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.08em', marginBottom: 8 }}>
           DEVICE DATA BACKUP
         </div>

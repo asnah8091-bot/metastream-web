@@ -12,6 +12,7 @@ import { SearchPage } from './pages/SearchPage';
 import { WatchLaterPage } from './pages/WatchLaterPage';
 import { WatchPage } from './pages/WatchPage';
 import { initInstallPromptCapture, showLocalEpisodeNotification } from './services/installAndNotify';
+import { initFirebaseSync } from './services/firebaseSync';
 import { loadStoreState } from './state/store';
 
 function AppShell() {
@@ -45,6 +46,7 @@ function AppShell() {
 
 export function App() {
   useEffect(() => {
+    initFirebaseSync();
     initInstallPromptCapture();
     const todayIso = new Date().toISOString().slice(0, 10);
     const dueReminders = loadStoreState().reminders.filter((r) => r.airDate && r.airDate.slice(0, 10) === todayIso);
