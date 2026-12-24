@@ -70,7 +70,14 @@ function FeaturedMediaSlide({ current }: { current: MediaItem }) {
     <>
       <div className="hero-bg-frame">
         <ProgressiveBlur startFraction={0.8} maxSigma={25} layers={7}>
-          <img className="hero-bg" src={heroSrc} alt={current.title} draggable={false} />
+          <img
+            className="hero-bg"
+            src={heroSrc}
+            alt={current.title}
+            draggable={false}
+            decoding="async"
+            fetchPriority="high"
+          />
         </ProgressiveBlur>
       </div>
       <div className="hero-billboard-gradient">
@@ -175,7 +182,6 @@ export function HeroCarousel(props: HeroCarouselProps) {
 
   const [index, setIndex] = useState(0);
   const [direction, setDirection] = useState<1 | -1>(1);
-  const [dragOffsetPx, setDragOffsetPx] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
   const [containerWidth, setContainerWidth] = useState(() =>
@@ -183,13 +189,32 @@ export function HeroCarousel(props: HeroCarouselProps) {
   );
 
   const rootRef = useRef<HTMLElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const activeFillRef = useRef<HTMLSpanElement | null>(null);
   const dragStartRef = useRef<{ x: number; y: number; pointerId: number } | null>(null);
   const suppressClickRef = useRef(false);
   const wheelLockUntilRef = useRef(0);
   const elapsedMsRef = useRef(0);
+  const preloadedUrlsRef = useRef<Set<string>>(new Set());
 
   const wrappedIndex = totalCount > 0 ? ((index % totalCount) + totalCount) % totalCount : 0;
+
+  // Preload adjacent hero backdrops & logos so transitions never stutter on decode or network.
+  useEffect(() => {
+    if (isBuilderMode || !props.items || totalCount <= 1 || typeof Image === 'undefined') return;
+    const offsets = [1, -1, 2];
+    for (const off of offsets) {
+      const target = props.items[(wrappedIndex + off + totalCount) % totalCount];
+      if (!target) continue;
+      for (const url of [target.backdropUrl || target.posterUrl, target.logoUrl]) {
+        if (!url || preloadedUrlsRef.current.has(url)) continue;
+        preloadedUrlsRef.current.add(url);
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+      }
+    }
+  }, [isBuilderMode, props.items, totalCount, wrappedIndex]);
 
   const stepSlide = useCallback((delta: -1 | 1) => {
     if (totalCount <= 1) return;
@@ -315,7 +340,11 @@ export function HeroCarousel(props: HeroCarouselProps) {
     if (Math.abs(dx) > 8) {
       suppressClickRef.current = true;
     }
-    setDragOffsetPx(Math.max(-140, Math.min(140, dx)));
+    const clamped = Math.max(-140, Math.min(140, dx));
+    if (stageRef.current) {
+      stageRef.current.style.transition = 'none';
+      stageRef.current.style.transform = `translate3d(${clamped}px, 0, 0)`;
+    }
   };
 
   const finishDrag = (clientX: number, pointerId: number, el?: HTMLElement | null) => {
@@ -324,7 +353,10 @@ export function HeroCarousel(props: HeroCarouselProps) {
     const dx = clientX - start.x;
     dragStartRef.current = null;
     setIsDragging(false);
-    setDragOffsetPx(0);
+    if (stageRef.current) {
+      stageRef.current.style.transition = '';
+      stageRef.current.style.transform = '';
+    }
     window.setTimeout(() => {
       suppressClickRef.current = false;
     }, 0);
@@ -383,13 +415,9 @@ export function HeroCarousel(props: HeroCarouselProps) {
       }}
     >
       <div
+        ref={stageRef}
         key={`slide-${wrappedIndex}-${currentMediaItem?.id ?? 'custom'}`}
         className={`hero-slide-stage ${direction > 0 ? 'slide-next' : 'slide-prev'}`}
-        style={
-          dragOffsetPx !== 0
-            ? { transform: `translate3d(${dragOffsetPx}px, 0, 0)`, transition: 'none' }
-            : undefined
-        }
       >
         {isBuilderMode
           ? props.itemBuilder(wrappedIndex)
