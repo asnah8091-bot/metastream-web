@@ -37,6 +37,7 @@ export function createApp(): Express {
   };
   const httpsHelmet = helmet({
     contentSecurityPolicy: { directives: cspDirectives },
+    crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
     crossOriginEmbedderPolicy: false,
     crossOriginResourcePolicy: { policy: 'cross-origin' }
   });
