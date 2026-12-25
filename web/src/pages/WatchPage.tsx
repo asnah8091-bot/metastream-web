@@ -945,9 +945,15 @@ export function WatchPage() {
       }
     }, 8500);
     const onMessage = (event: MessageEvent) => {
-      const payload = event.data as { type?: string; data?: { event?: string; reason?: string } } | null;
+      const payload = event.data as { ns?: string; channel?: string; type?: string; data?: { event?: string; reason?: string } } | null;
       if (!payload || typeof payload !== 'object') return;
-      if (payload.type === 'MEDIA_DATA' || payload.type === 'LIGHTSERV') {
+      if (
+        payload.type === 'MEDIA_DATA' ||
+        payload.type === 'LIGHTSERV' ||
+        payload.type === 'watching-log' ||
+        payload.ns === 'anipm.player' ||
+        payload.channel === 'megacloud'
+      ) {
         embedConfirmedRef.current = true;
         setShowNextServerHint(false);
         return;
@@ -1425,7 +1431,7 @@ export function WatchPage() {
               key={`${resolution!.embedUrl}-${reloadNonce}`}
               src={resolution!.embedUrl}
               title={media?.title || 'Embedded player'}
-              allow="autoplay; fullscreen; encrypted-media; picture-in-picture"
+              allow="autoplay; fullscreen; encrypted-media; picture-in-picture; screen-wake-lock"
               allowFullScreen
               referrerPolicy="no-referrer"
               onError={() => {

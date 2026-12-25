@@ -306,6 +306,46 @@
       "isSub": false,
       "isDub": true,
       "template": "https://{domain}/stream/s-2/{malId}/dub"
+    },
+    {
+      "name": "AniPM (AniList)",
+      "primaryDomain": "ani.pm",
+      "fallbackDomains": ["anipm.pk"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": true,
+      "isDub": false,
+      "template": "https://{domain}/embed/ani/{aniListId}/{ep}/sub"
+    },
+    {
+      "name": "AniPM (MAL)",
+      "primaryDomain": "ani.pm",
+      "fallbackDomains": ["anipm.pk"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": true,
+      "isDub": false,
+      "template": "https://{domain}/embed/mal/{malId}/{ep}/sub"
+    },
+    {
+      "name": "AniPM (AniList) (Dub)",
+      "primaryDomain": "ani.pm",
+      "fallbackDomains": ["anipm.pk"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": false,
+      "isDub": true,
+      "template": "https://{domain}/embed/ani/{aniListId}/{ep}/dub"
+    },
+    {
+      "name": "AniPM (MAL) (Dub)",
+      "primaryDomain": "ani.pm",
+      "fallbackDomains": ["anipm.pk"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": false,
+      "isDub": true,
+      "template": "https://{domain}/embed/mal/{malId}/{ep}/dub"
     }
   ],
   "vivariumDefaultSources": [

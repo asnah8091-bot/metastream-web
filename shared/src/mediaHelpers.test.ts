@@ -173,4 +173,11 @@ describe('shared registries and media helpers parity', () => {
     expect(isManualOnlyServer(vivarium)).toBe(true);
     expect(isManualOnlyServer(STREAM_SERVERS.find((s) => s.name === 'VidLink'))).toBe(false);
   });
+
+  it('includes AniPM AniList and MyAnimeList servers strictly in ANIME_SERVERS', () => {
+    expect(STREAM_SERVERS.some((s) => s.primaryDomain === 'ani.pm')).toBe(false);
+    for (const name of ['AniPM (AniList)', 'AniPM (MAL)', 'AniPM (AniList) (Dub)', 'AniPM (MAL) (Dub)']) {
+      expect(ANIME_SERVERS.some((s) => s.name === name && s.primaryDomain === 'ani.pm')).toBe(true);
+    }
+  });
 });

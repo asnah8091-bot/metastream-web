@@ -47,7 +47,8 @@ export function createStreamRouter(): Router {
       const urlEpisode = usesTmdbOffset ? tmdbEpisode : episode;
       let url = buildServerUrl(srv.template, srv.primaryDomain, {
         id: tmdbId,
-        malId: malId || aniListId || tmdbId,
+        malId: malId || undefined,
+        aniListId: aniListId || undefined,
         season: urlSeason,
         ep: urlEpisode
       });

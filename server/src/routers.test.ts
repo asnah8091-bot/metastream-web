@@ -130,4 +130,22 @@ describe('server API routes and embed-only stream resolution', () => {
     expect(manualBody.serverName).toBe('Vivarium');
     expect(manualBody.embedUrl).toContain('vivarium.st');
   });
+
+  it('resolves AniPM AniList and MyAnimeList anime-only servers cleanly', async () => {
+    const movieCheck = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=550&mediaType=MOVIE`);
+    const movieBody = await movieCheck.json() as { availableServers: Array<{ primaryDomain: string }> };
+    expect(movieBody.availableServers.some((s) => s.primaryDomain === 'ani.pm')).toBe(false);
+
+    const aniSub = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=0&mediaType=ANIME&season=1&episode=2&malId=52991&aniListId=154587&server=${encodeURIComponent('AniPM (AniList)')}`);
+    expect(aniSub.status).toBe(200);
+    const aniSubBody = await aniSub.json() as { embedUrl: string; serverName: string };
+    expect(aniSubBody.serverName).toBe('AniPM (AniList)');
+    expect(aniSubBody.embedUrl).toBe('https://ani.pm/embed/ani/154587/2/sub');
+
+    const malDub = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=0&mediaType=ANIME&season=1&episode=3&malId=52991&aniListId=154587&dub=true&server=${encodeURIComponent('AniPM (MAL) (Dub)')}`);
+    expect(malDub.status).toBe(200);
+    const malDubBody = await malDub.json() as { embedUrl: string; serverName: string };
+    expect(malDubBody.serverName).toBe('AniPM (MAL) (Dub)');
+    expect(malDubBody.embedUrl).toBe('https://ani.pm/embed/mal/52991/3/dub');
+  });
 });

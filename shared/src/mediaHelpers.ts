@@ -297,12 +297,35 @@ export function hasEmoji(text: string): boolean {
 export function buildServerUrl(
   template: string,
   domain: string,
-  params: { id?: number | string; malId?: number | string; season?: number; ep?: number }
+  params: { id?: number | string; malId?: number | string; aniListId?: number | string; season?: number; ep?: number }
 ): string {
-  return template
-    .replace(/\{domain\}/g, domain)
+  const malStr = params.malId !== undefined && params.malId !== '' && Number(params.malId) > 0
+    ? String(params.malId)
+    : '';
+  const aniStr = params.aniListId !== undefined && params.aniListId !== '' && Number(params.aniListId) > 0
+    ? String(params.aniListId)
+    : '';
+  let resolved = template.replace(/\{domain\}/g, domain);
+  if (resolved.includes('{aniListId}')) {
+    if (aniStr) {
+      resolved = resolved.replace(/\{aniListId\}/g, aniStr);
+    } else if (malStr) {
+      resolved = resolved.replace('/embed/ani/{aniListId}', `/embed/mal/${malStr}`).replace(/\{aniListId\}/g, malStr);
+    } else {
+      resolved = resolved.replace(/\{aniListId\}/g, String(params.id ?? ''));
+    }
+  }
+  if (resolved.includes('{malId}')) {
+    if (malStr) {
+      resolved = resolved.replace(/\{malId\}/g, malStr);
+    } else if (aniStr) {
+      resolved = resolved.replace('/embed/mal/{malId}', `/embed/ani/${aniStr}`).replace(/\{malId\}/g, aniStr);
+    } else {
+      resolved = resolved.replace(/\{malId\}/g, String(params.id ?? ''));
+    }
+  }
+  return resolved
     .replace(/\{id\}/g, String(params.id ?? ''))
-    .replace(/\{malId\}/g, String(params.malId ?? params.id ?? ''))
     .replace(/\{season\}/g, String(params.season ?? 1))
     .replace(/\{ep\}/g, String(params.ep ?? 1));
 }
