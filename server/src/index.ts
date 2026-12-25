@@ -14,6 +14,7 @@ import { createStreamRouter } from './streamRouter.js';
 import { createAniSkipRouter, createSubtitlesRouter } from './subtitlesAndSkipRouter.js';
 import { createTmdbBridge, createTmdbRouter } from './tmdbRouter.js';
 import { createTorrentsRouter } from './torrentsRouter.js';
+import { createTrackerRouter } from './trackerRouter.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -109,6 +110,7 @@ export function createApp(): Express {
   app.use('/api/subtitles', createSubtitlesRouter());
   app.use('/api/aniskip', createAniSkipRouter());
   app.use('/api/torrents', createTorrentsRouter());
+  app.use('/api/tracker', createTrackerRouter());
 
   const webDistDir = path.resolve(__dirname, '../../web/dist');
   if (fs.existsSync(webDistDir)) {

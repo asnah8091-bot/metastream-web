@@ -1,6 +1,7 @@
 import { getApp, getApps, initializeApp, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getRemoteConfig, type RemoteConfig } from 'firebase/remote-config';
 
 const firebaseConfig = {
   apiKey: 'AIzaSyAMyr_fetxDXIbr7qwrWLx0g-LMlyLbT8Q',
@@ -22,4 +23,10 @@ export function getFirebaseAuth(): Auth {
 
 export function getFirebaseDb(): Firestore {
   return getFirestore(getFirebaseAppInstance());
+}
+
+export function getFirebaseRemoteConfig(): RemoteConfig {
+  const rc = getRemoteConfig(getFirebaseAppInstance());
+  rc.settings.minimumFetchIntervalMillis = 60_000;
+  return rc;
 }

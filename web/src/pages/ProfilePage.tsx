@@ -16,6 +16,15 @@ import {
 } from '@metaserch/shared';
 import { GlassPopoverSelect } from '../components/GlassPopoverSelect';
 import { SeeAllLink } from '../components/MediaRail';
+import {
+  disconnectTrackerAccount,
+  saveTrackerClientOverrides,
+  startAniListOAuth,
+  startMalOAuth,
+  syncAniListLists,
+  syncMalLists,
+  useAnimeTrackerState
+} from '../services/animeTrackerSync';
 import { buildRecommendedNames } from '../services/cloudSyncMerge';
 import {
   signInWithEmailAccount,
@@ -41,12 +50,16 @@ export function ProfilePage() {
   const store = useAppStore();
   const prefs = store.preferences;
   const cloud = useCloudAccountState();
+  const trackers = useAnimeTrackerState();
   const [editingName, setEditingName] = useState(false);
   const [nameDraft, setNameDraft] = useState(store.displayName);
   const [avatarCategory, setAvatarCategory] = useState<'ALL' | ProfileAvatarCategory>('ALL');
   const [copiedId, setCopiedId] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
   const [showEmailForm, setShowEmailForm] = useState(false);
+  const [showTrackerConfig, setShowTrackerConfig] = useState(false);
+  const [anilistIdInput, setAnilistIdInput] = useState(trackers.config.anilistClientId);
+  const [malIdInput, setMalIdInput] = useState(trackers.config.malClientId);
   const [emailInput, setEmailInput] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [authBusy, setAuthBusy] = useState(false);
@@ -61,8 +74,19 @@ export function ProfilePage() {
 
   const activeAvatar = PROFILE_AVATARS.find((a) => a.id === prefs.profileAvatarId) ?? null;
   const useGooglePhoto = prefs.profileAvatarId === 'google' && Boolean(cloud.googlePhotoUrl) && !googleImgBroken;
-  const heroAvatarImage = useGooglePhoto ? cloud.googlePhotoUrl : activeAvatar?.imageUrl ?? null;
-  const recommendedNames = buildRecommendedNames(cloud.googleName, cloud.email);
+  const useAniListPhoto = prefs.profileAvatarId === 'anilist' && Boolean(trackers.anilist?.avatarUrl);
+  const useMalPhoto = prefs.profileAvatarId === 'mal' && Boolean(trackers.mal?.avatarUrl);
+  const heroAvatarImage = useGooglePhoto
+    ? cloud.googlePhotoUrl
+    : useAniListPhoto
+      ? trackers.anilist?.avatarUrl ?? null
+      : useMalPhoto
+        ? trackers.mal?.avatarUrl ?? null
+        : activeAvatar?.imageUrl ?? null;
+  const recommendedNames = buildRecommendedNames(cloud.googleName, cloud.email, [
+    trackers.anilist?.username,
+    trackers.mal?.username
+  ]);
   const visibleAvatars = avatarCategory === 'ALL'
     ? PROFILE_AVATARS
     : PROFILE_AVATARS.filter((a) => a.category === avatarCategory);
@@ -279,6 +303,56 @@ export function ProfilePage() {
                   <span style={{ fontSize: '0.7rem', fontWeight: 700 }}>Google</span>
                 </button>
               )}
+              {trackers.anilist?.avatarUrl && (
+                <button
+                  type="button"
+                  onClick={() => updatePreferences({ profileAvatarId: 'anilist' })}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 4,
+                    padding: '6px',
+                    borderRadius: 12,
+                    background: 'var(--surface-secondary)',
+                    border: prefs.profileAvatarId === 'anilist' ? '2px solid var(--accent-cyan)' : '1px solid var(--stroke-subtle)',
+                    color: 'var(--text-primary)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <img
+                    src={trackers.anilist.avatarUrl}
+                    alt="AniList Avatar"
+                    style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'cover', display: 'block' }}
+                  />
+                  <span style={{ fontSize: '0.7rem', fontWeight: 700 }}>AniList</span>
+                </button>
+              )}
+              {trackers.mal?.avatarUrl && (
+                <button
+                  type="button"
+                  onClick={() => updatePreferences({ profileAvatarId: 'mal' })}
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    gap: 4,
+                    padding: '6px',
+                    borderRadius: 12,
+                    background: 'var(--surface-secondary)',
+                    border: prefs.profileAvatarId === 'mal' ? '2px solid var(--accent-cyan)' : '1px solid var(--stroke-subtle)',
+                    color: 'var(--text-primary)',
+                    cursor: 'pointer'
+                  }}
+                >
+                  <img
+                    src={trackers.mal.avatarUrl}
+                    alt="MyAnimeList Avatar"
+                    style={{ width: 52, height: 52, borderRadius: 10, objectFit: 'cover', display: 'block' }}
+                  />
+                  <span style={{ fontSize: '0.7rem', fontWeight: 700 }}>MAL</span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => updatePreferences({ profileAvatarId: 'default' })}
@@ -290,7 +364,7 @@ export function ProfilePage() {
                   padding: '6px',
                   borderRadius: 12,
                   background: 'var(--surface-secondary)',
-                  border: !activeAvatar && !useGooglePhoto ? '2px solid var(--accent-cyan)' : '1px solid var(--stroke-subtle)',
+                  border: !activeAvatar && !useGooglePhoto && !useAniListPhoto && !useMalPhoto ? '2px solid var(--accent-cyan)' : '1px solid var(--stroke-subtle)',
                   color: 'var(--text-primary)',
                   cursor: 'pointer'
                 }}
@@ -820,6 +894,268 @@ export function ProfilePage() {
               )}
             </>
           )}
+
+          <div style={{ borderTop: '1px solid var(--stroke-subtle)', paddingTop: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+              <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-muted)', letterSpacing: '0.06em' }}>
+                ANIME TRACKERS (2-WAY LIST &amp; EPISODE SYNC)
+              </div>
+              <button
+                type="button"
+                className="pill-btn"
+                style={{ padding: '3px 10px', fontSize: '0.72rem' }}
+                onClick={() => {
+                  setAnilistIdInput(trackers.config.anilistClientId);
+                  setMalIdInput(trackers.config.malClientId);
+                  setShowTrackerConfig((v) => !v);
+                }}
+              >
+                {showTrackerConfig ? 'Hide OAuth Setup' : 'OAuth Client IDs'}
+              </button>
+            </div>
+
+            {trackers.statusMessage && !trackers.errorMessage && (
+              <div style={{ fontSize: '0.8rem', color: 'var(--accent-cyan)' }}>{trackers.statusMessage}</div>
+            )}
+            {trackers.errorMessage && (
+              <div style={{ fontSize: '0.8rem', color: 'var(--accent-red)' }}>{trackers.errorMessage}</div>
+            )}
+
+            {trackers.anilist ? (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                flexWrap: 'wrap',
+                padding: '10px 14px',
+                borderRadius: 14,
+                background: 'var(--surface-secondary)',
+                border: '1px solid rgba(25,198,230,0.4)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    background: '#1E2634',
+                    color: '#3DB4F2',
+                    display: 'grid',
+                    placeItems: 'center',
+                    fontWeight: 900,
+                    fontSize: '0.78rem'
+                  }}>
+                    AL
+                  </span>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>AniList: {trackers.anilist.username}</div>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Connected &amp; 2-way anime sync enabled</div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" className="pill-btn active" disabled={trackers.syncing} onClick={() => void syncAniListLists()}>
+                    Sync
+                  </button>
+                  <button
+                    type="button"
+                    className="pill-btn"
+                    style={{ borderColor: 'rgba(255,69,58,0.45)', color: 'var(--accent-red)' }}
+                    onClick={() => disconnectTrackerAccount('anilist')}
+                  >
+                    Disconnect
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={trackers.syncing}
+                onClick={async () => {
+                  const res = await startAniListOAuth();
+                  if (res === 'missing_client') {
+                    setAnilistIdInput(trackers.config.anilistClientId);
+                    setMalIdInput(trackers.config.malClientId);
+                    setShowTrackerConfig(true);
+                  }
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  width: '100%',
+                  padding: '10px 16px',
+                  borderRadius: 999,
+                  background: '#222428',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.94rem',
+                  cursor: 'pointer'
+                }}
+              >
+                <span style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 8,
+                  background: '#181E2B',
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontWeight: 900,
+                  fontSize: '0.8rem',
+                  color: '#3DB4F2'
+                }}>
+                  AL
+                </span>
+                <span>Continue with AniList</span>
+                <span aria-hidden="true" style={{ opacity: 0.85, fontSize: '1rem' }}>-&gt;</span>
+              </button>
+            )}
+
+            {trackers.mal ? (
+              <div style={{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: 10,
+                flexWrap: 'wrap',
+                padding: '10px 14px',
+                borderRadius: 14,
+                background: 'var(--surface-secondary)',
+                border: '1px solid rgba(46,81,162,0.6)'
+              }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                  <span style={{
+                    width: 32,
+                    height: 32,
+                    borderRadius: 8,
+                    background: '#2E51A2',
+                    color: '#FFFFFF',
+                    display: 'grid',
+                    placeItems: 'center',
+                    fontWeight: 900,
+                    fontSize: '0.72rem'
+                  }}>
+                    MAL
+                  </span>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.9rem' }}>MyAnimeList: {trackers.mal.username}</div>
+                    <div style={{ fontSize: '0.74rem', color: 'var(--text-muted)' }}>Connected &amp; 2-way anime sync enabled</div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="button" className="pill-btn active" disabled={trackers.syncing} onClick={() => void syncMalLists()}>
+                    Sync
+                  </button>
+                  <button
+                    type="button"
+                    className="pill-btn"
+                    style={{ borderColor: 'rgba(255,69,58,0.45)', color: 'var(--accent-red)' }}
+                    onClick={() => disconnectTrackerAccount('mal')}
+                  >
+                    Disconnect
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button
+                type="button"
+                disabled={trackers.syncing}
+                onClick={async () => {
+                  const res = await startMalOAuth();
+                  if (res === 'missing_client') {
+                    setAnilistIdInput(trackers.config.anilistClientId);
+                    setMalIdInput(trackers.config.malClientId);
+                    setShowTrackerConfig(true);
+                  }
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  width: '100%',
+                  padding: '10px 16px',
+                  borderRadius: 999,
+                  background: '#222428',
+                  border: '1px solid rgba(255,255,255,0.12)',
+                  color: '#ffffff',
+                  fontWeight: 700,
+                  fontSize: '0.94rem',
+                  cursor: 'pointer'
+                }}
+              >
+                <span style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 8,
+                  background: '#2E51A2',
+                  display: 'grid',
+                  placeItems: 'center',
+                  fontWeight: 900,
+                  fontSize: '0.68rem',
+                  color: '#FFFFFF'
+                }}>
+                  MAL
+                </span>
+                <span>Continue with MyAnimeList</span>
+                <span aria-hidden="true" style={{ opacity: 0.85, fontSize: '1rem' }}>-&gt;</span>
+              </button>
+            )}
+
+            {showTrackerConfig && (
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  saveTrackerClientOverrides({
+                    anilistClientId: anilistIdInput,
+                    malClientId: malIdInput
+                  });
+                  setShowTrackerConfig(false);
+                  setStatusMessage('Saved local AniList / MyAnimeList Client IDs.');
+                }}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 8,
+                  padding: 12,
+                  borderRadius: 12,
+                  background: 'var(--surface-secondary)',
+                  border: '1px solid var(--stroke-subtle)'
+                }}
+              >
+                <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)', lineHeight: 1.45 }}>
+                  Set <code>anilist_client_id</code> / <code>mal_client_id</code> in Firebase Remote Config or Vercel Env Vars, or test right now by pasting them here. Redirect URIs: <code>{trackers.config.anilistRedirectUri}</code> and <code>{trackers.config.malRedirectUri}</code>.
+                </div>
+                <input
+                  value={anilistIdInput}
+                  onChange={(e) => setAnilistIdInput(e.target.value)}
+                  placeholder="AniList Client ID"
+                  style={{
+                    background: 'var(--surface-primary)',
+                    border: '1px solid var(--stroke-subtle)',
+                    borderRadius: 8,
+                    padding: '7px 10px',
+                    color: 'var(--text-primary)'
+                  }}
+                />
+                <input
+                  value={malIdInput}
+                  onChange={(e) => setMalIdInput(e.target.value)}
+                  placeholder="MyAnimeList Client ID"
+                  style={{
+                    background: 'var(--surface-primary)',
+                    border: '1px solid var(--stroke-subtle)',
+                    borderRadius: 8,
+                    padding: '7px 10px',
+                    color: 'var(--text-primary)'
+                  }}
+                />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button type="submit" className="pill-btn active">Save Client IDs</button>
+                  <button type="button" className="pill-btn" onClick={() => setShowTrackerConfig(false)}>Close</button>
+                </div>
+              </form>
+            )}
+          </div>
         </div>
 
         <div style={{ fontSize: '0.76rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.08em', marginBottom: 8 }}>

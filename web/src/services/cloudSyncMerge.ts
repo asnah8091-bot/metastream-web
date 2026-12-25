@@ -208,10 +208,15 @@ export function mergeWatchedMaps(
   return merged;
 }
 
-export function resolveSanitizedAvatarId(candidate?: string | null, hasGooglePhoto = false): string {
+export function resolveSanitizedAvatarId(candidate?: string | null, hasExternalPhoto = false): string {
   const raw = (candidate ?? '').trim();
   if (!raw || raw === 'default') return 'default';
-  if (raw === 'google') return hasGooglePhoto ? 'google' : 'default';
+  if (raw === 'google') {
+    return hasExternalPhoto ? 'google' : 'default';
+  }
+  if (raw === 'anilist' || raw === 'mal') {
+    return raw;
+  }
   if (PROFILE_AVATARS.some((a) => a.id === raw)) return raw.slice(0, 40);
   return 'default';
 }
@@ -221,15 +226,22 @@ export function sanitizeDisplayName(candidate?: string | null): string {
   return trimmed || 'MetaStream Viewer';
 }
 
-export function buildRecommendedNames(googleName?: string | null, email?: string | null): string[] {
+export function buildRecommendedNames(
+  googleName?: string | null,
+  email?: string | null,
+  extraNames: Array<string | null | undefined> = []
+): string[] {
   const out: string[] = [];
-  const cleanGoogle = (googleName ?? '').trim().slice(0, 64);
-  if (cleanGoogle && !out.includes(cleanGoogle)) {
-    out.push(cleanGoogle);
-  }
-  const emailHandle = (email ?? '').split('@')[0]?.trim().slice(0, 40);
-  if (emailHandle && !out.some((n) => n.toLowerCase() === emailHandle.toLowerCase())) {
-    out.push(emailHandle);
+  const candidates = [
+    ...extraNames,
+    googleName,
+    (email ?? '').split('@')[0]
+  ];
+  for (const raw of candidates) {
+    const clean = (raw ?? '').trim().slice(0, 64);
+    if (clean && !out.some((n) => n.toLowerCase() === clean.toLowerCase())) {
+      out.push(clean);
+    }
   }
   for (const preset of RECOMMENDED_PROFILE_NAMES) {
     if (!out.some((n) => n.toLowerCase() === preset.toLowerCase())) {
