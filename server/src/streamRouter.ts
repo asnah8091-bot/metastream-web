@@ -3,6 +3,7 @@ import {
   ANIME_SERVERS,
   STREAM_SERVERS,
   buildServerUrl,
+  isManualOnlyServer,
   type StreamResolutionResponse
 } from '@metaserch/shared';
 import { resolveAniListIdsByTitle } from './anilistRouter.js';
@@ -64,13 +65,16 @@ export function createStreamRouter(): Router {
         primaryDomain: srv.primaryDomain,
         embedUrl: url,
         requiresInWebViewPlayback: true,
+        manualOnly: isManualOnlyServer(srv),
         isDub: srv.isDub
       };
     });
 
+    const autoEligibleServers = availableServers.filter((s) => !isManualOnlyServer(s));
+    const autoPool = autoEligibleServers.length > 0 ? autoEligibleServers : availableServers;
     const trackFallback = isAnime
-      ? availableServers.find((s) => Boolean(s.isDub) === isDub)
-      : availableServers[0];
+      ? autoPool.find((s) => Boolean(s.isDub) === isDub) ?? autoPool[0]
+      : autoPool[0];
     const chosenServer = (preferred
       ? availableServers.find((s) => s.name === preferred && (!isAnime || Boolean(s.isDub) === isDub)) ?? trackFallback
       : trackFallback) ?? availableServers[0]!;

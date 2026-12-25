@@ -154,7 +154,7 @@ export function GlassPopoverSelect(props: Props) {
     }
   } else {
     const matched = options.find((o) => o.value === props.value);
-    displayLabel = matched ? matched.label : props.value;
+    displayLabel = matched ? matched.label : (anyLabel || props.value);
     isActive = Boolean(labelPrefix && matched);
   }
 

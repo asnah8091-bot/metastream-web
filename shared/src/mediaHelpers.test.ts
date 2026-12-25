@@ -15,7 +15,8 @@ import {
   parseCommaSeparatedYears,
   mergeMultiYearResults,
   getServerCapabilityTag,
-  dedupeWatchHistoryEntries
+  dedupeWatchHistoryEntries,
+  isManualOnlyServer
 } from './mediaHelpers.js';
 import { LEGAL_LAST_UPDATED, LEGAL_SECTIONS, normalizeLegalTab } from './legal.js';
 import {
@@ -163,5 +164,13 @@ describe('shared registries and media helpers parity', () => {
     expect(deduped).toHaveLength(2);
     expect(deduped[0]?.episodeNumber).toBe(3);
     expect(deduped[1]?.title).toBe('Fight Club');
+  });
+
+  it('marks Vivarium as manual-only while keeping it in STREAM_SERVERS for the Servers menu', () => {
+    const vivarium = STREAM_SERVERS.find((s) => s.name === 'Vivarium');
+    expect(vivarium).toBeDefined();
+    expect(vivarium?.manualOnly).toBe(true);
+    expect(isManualOnlyServer(vivarium)).toBe(true);
+    expect(isManualOnlyServer(STREAM_SERVERS.find((s) => s.name === 'VidLink'))).toBe(false);
   });
 });

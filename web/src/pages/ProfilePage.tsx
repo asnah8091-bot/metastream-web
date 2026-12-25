@@ -10,6 +10,7 @@ import {
   STREAM_SERVERS,
   SUBTITLE_STYLE_PRESETS,
   VIDEO_ENHANCE_PRESETS,
+  isManualOnlyServer,
   type AudioEnhancePresetId,
   type ProfileAvatarCategory,
   type VideoEnhancePresetId
@@ -622,9 +623,9 @@ export function ProfilePage() {
             </div>
             <GlassPopoverSelect
               ariaLabel="Preferred Movie or TV Server"
-              value={prefs.preferredServer}
+              value={isManualOnlyServer({ name: prefs.preferredServer }) ? 'VidLink' : prefs.preferredServer}
               onChange={(val) => updatePreferences({ preferredServer: val })}
-              options={STREAM_SERVERS.map((s) => ({ value: s.name, label: s.name }))}
+              options={STREAM_SERVERS.filter((s) => !isManualOnlyServer(s)).map((s) => ({ value: s.name, label: s.name }))}
             />
           </div>
 

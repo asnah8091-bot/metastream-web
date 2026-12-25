@@ -112,4 +112,22 @@ describe('server API routes and embed-only stream resolution', () => {
     const body = await emptySearch.json() as { tracks: unknown[]; imdbId: string };
     expect(body).toEqual({ tracks: [], imdbId: '' });
   });
+
+  it('excludes manual-only Vivarium from Auto stream resolution while keeping it selectable in availableServers', async () => {
+    const autoMovie = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=550&mediaType=MOVIE`);
+    expect(autoMovie.status).toBe(200);
+    const autoBody = await autoMovie.json() as {
+      serverName: string;
+      availableServers: Array<{ name: string; manualOnly?: boolean }>;
+    };
+    expect(autoBody.serverName).not.toBe('Vivarium');
+    const vivEntry = autoBody.availableServers.find((s) => s.name === 'Vivarium');
+    expect(vivEntry?.manualOnly).toBe(true);
+
+    const manualVivarium = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=550&mediaType=MOVIE&server=${encodeURIComponent('Vivarium')}`);
+    expect(manualVivarium.status).toBe(200);
+    const manualBody = await manualVivarium.json() as { serverName: string; embedUrl: string };
+    expect(manualBody.serverName).toBe('Vivarium');
+    expect(manualBody.embedUrl).toContain('vivarium.st');
+  });
 });

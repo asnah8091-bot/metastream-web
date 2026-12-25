@@ -5,6 +5,7 @@ import {
   AUDIO_ENHANCE_PRESETS,
   SUBTITLE_STYLE_PRESETS,
   VIDEO_ENHANCE_PRESETS,
+  isManualOnlyServer,
   type MediaDetails,
   type MediaItem,
   type SkipInterval,
@@ -129,7 +130,9 @@ export function WatchPage() {
   const isAniListRoute = type.toLowerCase() === 'anilist';
   const isAnime = isAniListRoute || String(media?.mediaType || type).toUpperCase() === 'ANIME';
   const isSeries = isAniListRoute || String(media?.mediaType || type).toUpperCase() !== 'MOVIE';
-  const effectiveServer = selectedServer || (!autoRouteOverride ? (isAnime ? prefs.preferredAnimeServer : prefs.preferredServer) : '');
+  const savedPreferredServer = isAnime ? prefs.preferredAnimeServer : prefs.preferredServer;
+  const safePreferredServer = isManualOnlyServer({ name: savedPreferredServer }) ? '' : savedPreferredServer;
+  const effectiveServer = selectedServer || (!autoRouteOverride ? safePreferredServer : '');
   const isManualServerPinned = Boolean(selectedServer) && !autoRouteOverride;
   const activeSeasonMeta = (details?.seasons ?? []).find((s) => s.seasonNumber === season);
   const timelineBadge = (() => {
@@ -883,13 +886,24 @@ export function WatchPage() {
     () => (resolution?.availableServers ?? []).filter((srv) => !isAnime || Boolean(srv.isDub) === isDub),
     [resolution?.availableServers, isAnime, isDub]
   );
+  const autoSelectableServers = useMemo(
+    () => visibleQuickServers.filter((srv) => !isManualOnlyServer(srv)),
+    [visibleQuickServers]
+  );
+  const activeResolvedServer = visibleQuickServers.find(
+    (srv) => srv.name === (resolution?.serverName || effectiveServer)
+  );
+  const isActiveManualOnly =
+    isManualOnlyServer(activeResolvedServer) || isManualOnlyServer({ name: selectedServer });
   const quickServerOptions = useMemo(() => ([
     {
       value: '__AUTO__',
-      label: resolution?.serverName ? `Auto (${resolution.serverName})` : 'Auto (Fastest)'
+      label: resolution?.serverName && !isActiveManualOnly
+        ? `Auto (${resolution.serverName})`
+        : 'Auto (Fastest)'
     },
-    ...visibleQuickServers.map((srv) => ({ value: srv.name, label: srv.name }))
-  ]), [visibleQuickServers, resolution?.serverName]);
+    ...autoSelectableServers.map((srv) => ({ value: srv.name, label: srv.name }))
+  ]), [autoSelectableServers, resolution?.serverName, isActiveManualOnly]);
   const stageBackdrop = media?.backdropUrl || media?.posterUrl || '';
 
   const advanceToNextServer = (reason: string) => {
@@ -898,8 +912,8 @@ export function WatchPage() {
       ? [...failedServers, activeName]
       : failedServers;
     setFailedServers(nextFailed);
-    const candidate = visibleQuickServers.find((s) => s.name !== activeName && !nextFailed.includes(s.name))
-      ?? visibleQuickServers.find((s) => s.name !== activeName);
+    const candidate = autoSelectableServers.find((s) => s.name !== activeName && !nextFailed.includes(s.name))
+      ?? autoSelectableServers.find((s) => s.name !== activeName);
     if (!candidate) {
       showOsd('No other servers left for this title');
       return;
@@ -1011,7 +1025,9 @@ export function WatchPage() {
               </div>
               <div className="player-subtitle-line">
                 {resolution
-                  ? `${resolution.serverName} • ${resolution.mode === 'direct' ? 'Direct Stream' : 'Embedded'}`
+                  ? isActiveManualOnly
+                    ? (resolution.mode === 'direct' ? 'Direct Stream' : 'Embedded')
+                    : `${resolution.serverName} • ${resolution.mode === 'direct' ? 'Direct Stream' : 'Embedded'}`
                   : 'Resolving stream...'}
                 {effectiveVideoEnhanceMode !== 'OFF' && !glFallbackReason ? ` • ${activeVideoPreset.title}` : ''}
               </div>
@@ -1083,7 +1099,8 @@ export function WatchPage() {
                     <GlassPopoverSelect
                       ariaLabel="Quick switch streaming server"
                       labelPrefix="Server"
-                      value={isManualServerPinned ? selectedServer : '__AUTO__'}
+                      anyLabel="Switch"
+                      value={isManualServerPinned ? (isActiveManualOnly ? '__MANUAL_HIDDEN__' : selectedServer) : '__AUTO__'}
                       onChange={(val) => {
                         if (val === '__AUTO__') {
                           setFailedServers([]);
@@ -1188,7 +1205,7 @@ export function WatchPage() {
                 <path d="M21 12a9 9 0 0 0-9-9" strokeLinecap="round" />
               </svg>
               <div style={{ fontWeight: 700, fontSize: '0.94rem' }}>
-                Connecting to {effectiveServer || 'streaming sources'}...
+                Connecting to {isManualOnlyServer({ name: effectiveServer }) ? 'selected server' : (effectiveServer || 'streaming sources')}...
               </div>
               <div style={{ fontSize: '0.78rem', color: 'var(--text-muted)' }}>
                 Switch servers any time from the top bar

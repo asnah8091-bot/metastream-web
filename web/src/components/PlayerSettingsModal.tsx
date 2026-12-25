@@ -49,6 +49,7 @@ interface Props {
     primaryDomain: string;
     embedUrl: string;
     requiresInWebViewPlayback: boolean;
+    manualOnly?: boolean;
     isDub?: boolean;
   }>;
   activeServerName: string;

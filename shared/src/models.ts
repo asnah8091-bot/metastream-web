@@ -127,6 +127,7 @@ export interface StreamServerSpec {
   fallbackDomains: string[];
   supportsAnime: boolean;
   requiresInWebViewPlayback: boolean;
+  manualOnly?: boolean;
   isDub?: boolean;
   isSub?: boolean;
   template: string;
@@ -257,6 +258,7 @@ export interface StreamResolutionResponse {
     primaryDomain: string;
     embedUrl: string;
     requiresInWebViewPlayback: boolean;
+    manualOnly?: boolean;
     isDub?: boolean;
   }>;
   diagnostics?: string[];

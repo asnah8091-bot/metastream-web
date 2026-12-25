@@ -170,6 +170,7 @@
       "fallbackDomains": ["vivarium.st"],
       "supportsAnime": false,
       "requiresInWebViewPlayback": true,
+      "manualOnly": true,
       "template": "https://{domain}/embed/tmdb-movie-{id}"
     },
     {

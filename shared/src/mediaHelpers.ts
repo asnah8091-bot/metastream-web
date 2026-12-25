@@ -360,6 +360,16 @@ export function mergeMultiYearResults(perYearLists: MediaItem[][], sort: SortOpt
   return interleaved;
 }
 
+export function isManualOnlyServer(
+  server: { manualOnly?: boolean; primaryDomain?: string; name?: string } | null | undefined
+): boolean {
+  if (!server) return false;
+  if (server.manualOnly) return true;
+  const domain = (server.primaryDomain ?? '').trim().toLowerCase();
+  const name = (server.name ?? '').trim().toLowerCase();
+  return domain.includes('vivarium.st') || name === 'vivarium';
+}
+
 export function getServerCapabilityTag(
   name: string,
   primaryDomain: string,
