@@ -329,8 +329,19 @@ export function WatchPage() {
 
     if (isHlsSource && Hls.isSupported()) {
       const hls = new Hls({
-        enableWorker: true
+        enableWorker: true,
+        maxBufferLength: 30,
+        maxMaxBufferLength: 90,
+        backBufferLength: 30,
+        fragLoadingMaxRetry: 4,
+        fragLoadingRetryDelay: 700,
+        manifestLoadingMaxRetry: 3,
+        levelLoadingMaxRetry: 3,
+        nudgeMaxRetry: 5,
+        highBufferWatchdogPeriod: 3
       });
+      let networkRecoveryAttempts = 0;
+      let mediaRecoveryAttempts = 0;
       hlsRef.current = hls;
       hls.loadSource(activeDirectUrl);
       hls.attachMedia(video);
@@ -363,7 +374,18 @@ export function WatchPage() {
         }
       });
       hls.on(Hls.Events.ERROR, (_evt, data) => {
-        if (data.fatal && resolution?.embedUrl) {
+        if (!data.fatal) return;
+        if (data.type === Hls.ErrorTypes.NETWORK_ERROR && networkRecoveryAttempts < 2) {
+          networkRecoveryAttempts += 1;
+          hls.startLoad();
+          return;
+        }
+        if (data.type === Hls.ErrorTypes.MEDIA_ERROR && mediaRecoveryAttempts < 1) {
+          mediaRecoveryAttempts += 1;
+          hls.recoverMediaError();
+          return;
+        }
+        if (resolution?.embedUrl) {
           setForceEmbed(true);
         }
       });
@@ -447,6 +469,10 @@ export function WatchPage() {
       setHudVisible(true);
     };
     const onWaiting = () => setIsBuffering(true);
+    const onSeeking = () => setIsBuffering(true);
+    const onSeeked = () => {
+      if (video.readyState >= 2) setIsBuffering(false);
+    };
     const onCanPlay = () => setIsBuffering(false);
 
     const onTimeUpdate = () => {
@@ -518,6 +544,8 @@ export function WatchPage() {
     video.addEventListener('playing', onPlaying);
     video.addEventListener('pause', onPause);
     video.addEventListener('waiting', onWaiting);
+    video.addEventListener('seeking', onSeeking);
+    video.addEventListener('seeked', onSeeked);
     video.addEventListener('canplay', onCanPlay);
     video.addEventListener('timeupdate', onTimeUpdate);
     video.addEventListener('ended', onEnded);
@@ -526,6 +554,8 @@ export function WatchPage() {
       video.removeEventListener('playing', onPlaying);
       video.removeEventListener('pause', onPause);
       video.removeEventListener('waiting', onWaiting);
+      video.removeEventListener('seeking', onSeeking);
+      video.removeEventListener('seeked', onSeeked);
       video.removeEventListener('canplay', onCanPlay);
       video.removeEventListener('timeupdate', onTimeUpdate);
       video.removeEventListener('ended', onEnded);
