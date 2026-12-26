@@ -307,7 +307,16 @@ export function buildServerUrl(
     : '';
   let resolved = template.replace(/\{domain\}/g, domain);
   if (resolved.includes('{aniListId}')) {
-    if (aniStr) {
+    if (resolved.includes('/embed/anilist/{aniListId}')) {
+      if (aniStr) {
+        resolved = resolved.replace(/\{aniListId\}/g, aniStr);
+      } else if (params.id !== undefined && Number(params.id) > 0) {
+        const dubSuffix = resolved.includes('dub=1') ? '?dub=1' : '';
+        resolved = `https://${domain}/embed/tv/${params.id}/${params.season ?? 1}/${params.ep ?? 1}${dubSuffix}`;
+      } else if (malStr) {
+        resolved = resolved.replace(/\{aniListId\}/g, malStr);
+      }
+    } else if (aniStr) {
       resolved = resolved.replace(/\{aniListId\}/g, aniStr);
     } else if (malStr) {
       resolved = resolved.replace('/embed/ani/{aniListId}', `/embed/mal/${malStr}`).replace(/\{aniListId\}/g, malStr);
@@ -408,7 +417,7 @@ export function getServerCapabilityTag(
   if (domain.includes('vidplay')) return 'Fast HLS';
   if (domain.includes('autoembed') || domain.includes('smashystream')) return 'Fast';
   if (domain.includes('megacloud') || domain.includes('keepfast.st')) return 'HD Stream';
-  if (domain.includes('vidy.st') || domain.includes('vivarium.st')) return 'Multi-Host';
+  if (domain.includes('vidy.st') || domain.includes('vivarium.st') || domain.includes('vidrift.net')) return 'Multi-Host';
   if (domain.includes('filemoon') || domain.includes('mp4upload')) return 'Backup';
   return 'Embed';
 }

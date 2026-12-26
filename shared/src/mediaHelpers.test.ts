@@ -16,7 +16,8 @@ import {
   mergeMultiYearResults,
   getServerCapabilityTag,
   dedupeWatchHistoryEntries,
-  isManualOnlyServer
+  isManualOnlyServer,
+  buildServerUrl
 } from './mediaHelpers.js';
 import { LEGAL_LAST_UPDATED, LEGAL_SECTIONS, normalizeLegalTab } from './legal.js';
 import {
@@ -179,5 +180,19 @@ describe('shared registries and media helpers parity', () => {
     for (const name of ['AniPM (AniList)', 'AniPM (MAL)', 'AniPM (AniList) (Dub)', 'AniPM (MAL) (Dub)']) {
       expect(ANIME_SERVERS.some((s) => s.name === name && s.primaryDomain === 'ani.pm')).toBe(true);
     }
+  });
+
+  it('includes VidRift for movies, TV, and anime with AniList and TMDB fallback', () => {
+    const vidRift = STREAM_SERVERS.find((s) => s.name === 'VidRift');
+    expect(vidRift?.primaryDomain).toBe('embed.vidrift.net');
+    expect(getServerCapabilityTag('VidRift', 'embed.vidrift.net')).toBe('Multi-Host');
+    expect(buildServerUrl(vidRift!.template, vidRift!.primaryDomain, { id: 550 })).toBe('https://embed.vidrift.net/embed/movie/550');
+
+    const animeSub = ANIME_SERVERS.find((s) => s.name === 'VidRift');
+    const animeDub = ANIME_SERVERS.find((s) => s.name === 'VidRift (Dub)');
+    expect(animeSub?.primaryDomain).toBe('embed.vidrift.net');
+    expect(animeDub?.isDub).toBe(true);
+    expect(buildServerUrl(animeSub!.template, animeSub!.primaryDomain, { id: 209867, aniListId: 154587, ep: 2 })).toBe('https://embed.vidrift.net/embed/anilist/154587/2');
+    expect(buildServerUrl(animeDub!.template, animeDub!.primaryDomain, { id: 209867, aniListId: 0, season: 1, ep: 2 })).toBe('https://embed.vidrift.net/embed/tv/209867/1/2?dub=1');
   });
 });

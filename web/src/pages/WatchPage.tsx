@@ -982,10 +982,17 @@ export function WatchPage() {
         payload.type === 'LIGHTSERV' ||
         payload.type === 'watching-log' ||
         payload.ns === 'anipm.player' ||
-        payload.channel === 'megacloud'
+        payload.channel === 'megacloud' ||
+        payload.type === 'vidrift:progress' ||
+        payload.type === 'vidrift:unpaused' ||
+        payload.type === 'vidrift:state'
       ) {
         embedConfirmedRef.current = true;
         setShowNextServerHint(false);
+        return;
+      }
+      if (payload.type === 'vidrift:wont-play' && !isManualServerPinned && !embedConfirmedRef.current) {
+        advanceToNextServer('Auto failover');
         return;
       }
       if (payload.type === 'PLAYER_EVENT' && payload.data) {
@@ -1463,7 +1470,7 @@ export function WatchPage() {
               title={media?.title || 'Embedded player'}
               allow="autoplay; fullscreen; encrypted-media; picture-in-picture; screen-wake-lock"
               allowFullScreen
-              referrerPolicy="no-referrer"
+              referrerPolicy={resolution?.embedUrl?.includes('vidrift.') ? 'strict-origin-when-cross-origin' : 'no-referrer'}
               onError={() => {
                 if (!isManualServerPinned && !embedConfirmedRef.current) {
                   advanceToNextServer('Auto failover');

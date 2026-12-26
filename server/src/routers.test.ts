@@ -148,4 +148,22 @@ describe('server API routes and embed-only stream resolution', () => {
     expect(malDubBody.serverName).toBe('AniPM (MAL) (Dub)');
     expect(malDubBody.embedUrl).toBe('https://ani.pm/embed/mal/52991/3/dub');
   });
+
+  it('resolves VidRift for movies, TV shows, and anime cleanly', async () => {
+    const movieRes = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=550&mediaType=MOVIE&server=VidRift`);
+    expect(movieRes.status).toBe(200);
+    const movieBody = await movieRes.json() as { embedUrl: string; serverName: string };
+    expect(movieBody.serverName).toBe('VidRift');
+    expect(movieBody.embedUrl).toBe('https://embed.vidrift.net/embed/movie/550');
+
+    const tvRes = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=1402&mediaType=TV&season=1&episode=1&server=VidRift`);
+    expect(tvRes.status).toBe(200);
+    const tvBody = await tvRes.json() as { embedUrl: string; serverName: string };
+    expect(tvBody.embedUrl).toBe('https://embed.vidrift.net/embed/tv/1402/1/1');
+
+    const animeRes = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=209867&mediaType=ANIME&season=1&episode=2&aniListId=154587&dub=true&server=${encodeURIComponent('VidRift (Dub)')}`);
+    expect(animeRes.status).toBe(200);
+    const animeBody = await animeRes.json() as { embedUrl: string; serverName: string };
+    expect(animeBody.embedUrl).toBe('https://embed.vidrift.net/embed/anilist/154587/2?dub=1');
+  });
 });
