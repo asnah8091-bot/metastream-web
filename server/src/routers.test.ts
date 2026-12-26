@@ -161,9 +161,10 @@ describe('server API routes and embed-only stream resolution', () => {
     const tvBody = await tvRes.json() as { embedUrl: string; serverName: string };
     expect(tvBody.embedUrl).toBe('https://embed.vidrift.net/embed/tv/1402/1/1');
 
-    const animeRes = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=209867&mediaType=ANIME&season=1&episode=2&aniListId=154587&dub=true&server=${encodeURIComponent('VidRift (Dub)')}`);
+    const animeRes = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=209867&mediaType=ANIME&season=1&episode=2&aniListId=154587&dub=true&server=${encodeURIComponent('VidRift (AniList) (Dub)')}`);
     expect(animeRes.status).toBe(200);
     const animeBody = await animeRes.json() as { embedUrl: string; serverName: string };
+    expect(animeBody.serverName).toBe('VidRift (AniList) (Dub)');
     expect(animeBody.embedUrl).toBe('https://embed.vidrift.net/embed/anilist/154587/2?dub=1');
   });
 });

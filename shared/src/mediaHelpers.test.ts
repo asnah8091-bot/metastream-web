@@ -188,8 +188,8 @@ describe('shared registries and media helpers parity', () => {
     expect(getServerCapabilityTag('VidRift', 'embed.vidrift.net')).toBe('Multi-Host');
     expect(buildServerUrl(vidRift!.template, vidRift!.primaryDomain, { id: 550 })).toBe('https://embed.vidrift.net/embed/movie/550');
 
-    const animeSub = ANIME_SERVERS.find((s) => s.name === 'VidRift');
-    const animeDub = ANIME_SERVERS.find((s) => s.name === 'VidRift (Dub)');
+    const animeSub = ANIME_SERVERS.find((s) => s.name === 'VidRift (AniList)');
+    const animeDub = ANIME_SERVERS.find((s) => s.name === 'VidRift (AniList) (Dub)');
     expect(animeSub?.primaryDomain).toBe('embed.vidrift.net');
     expect(animeDub?.isDub).toBe(true);
     expect(buildServerUrl(animeSub!.template, animeSub!.primaryDomain, { id: 209867, aniListId: 154587, ep: 2 })).toBe('https://embed.vidrift.net/embed/anilist/154587/2');

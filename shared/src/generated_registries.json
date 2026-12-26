@@ -356,7 +356,7 @@
       "template": "https://{domain}/embed/mal/{malId}/{ep}/dub"
     },
     {
-      "name": "VidRift",
+      "name": "VidRift (AniList)",
       "primaryDomain": "embed.vidrift.net",
       "fallbackDomains": ["embed.vidrift.net", "embed.vidrift.in"],
       "supportsAnime": true,
@@ -366,7 +366,7 @@
       "template": "https://{domain}/embed/anilist/{aniListId}/{ep}"
     },
     {
-      "name": "VidRift (Dub)",
+      "name": "VidRift (AniList) (Dub)",
       "primaryDomain": "embed.vidrift.net",
       "fallbackDomains": ["embed.vidrift.net", "embed.vidrift.in"],
       "supportsAnime": true,
