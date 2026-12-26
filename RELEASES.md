@@ -6,6 +6,7 @@ Check the bottom of **Profile** inside the live site (`MetaStream vX.Y.Z (<commi
 
 | Version | Commit | Date (IST) | What Changed |
 | --- | --- | --- | --- |
+| `v1.0.24` | *(this commit)* | 2026-12-26 | Align Web version to `v1.0.24` with Android `v1.0.24` live-device playback fixes (Web `WatchPage.tsx` already preserves manual server pins without auto-bouncing and waits `8.5s` before showing a non-destructive Next Server hint). |
 | `v1.0.23` | *(this commit)* | 2026-12-26 | Fix seek/fast-forward rebuffer stalls and premature playback fallback: tune `hls.js` forward/back buffers and retries, recover fatal network/media errors in-place before falling back to embed, and clear buffering cleanly on `seeked`, matching Android `v1.0.23`. |
 | `v1.0.22` | `c3e8376` | 2026-12-26 | Add **AniPM (`ani.pm` / `anipm.pk`)** anime-only servers using both **AniList** and **MyAnimeList** ID libraries (`AniPM (AniList)`, `AniPM (MAL)`, plus Dub variants), add `{aniListId}` fallback support in `buildServerUrl`, and confirm `ani.pm` `postMessage` playback events + `screen-wake-lock` iframe permission matching Android `v1.0.22`. |
 | `v1.0.21` | `f79e0fe` | 2026-12-25 | Hide **Vivarium** (`manualOnly`) from the top player bar dropdown/subtitle, Settings Preferred Server list, Auto routing, and auto-failover so it stays selectable inside the player **Servers** menu only, matching Android `v1.0.21`. |
