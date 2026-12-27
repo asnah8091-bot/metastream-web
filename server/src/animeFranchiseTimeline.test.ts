@@ -5,6 +5,7 @@ import {
   sliceTmdbEpisodesForEntry,
   type AniListFranchiseNode
 } from './animeFranchiseTimeline.js';
+import { mergeAniZipEpisodes, parseAniZipEpisodesJson } from './anilistRouter.js';
 
 describe('anime chronological franchise timeline and merged TMDB slicing', () => {
   it('splits merged Jujutsu Kaisen TMDB Season 1 (59 eps) into chronological TV + Movie timeline', () => {
@@ -136,5 +137,39 @@ describe('anime chronological franchise timeline and merged TMDB slicing', () =>
     expect(op[1]?.shortLabel).toBe('Season 21');
     expect(op[2]?.entryFormat).toBe('MOVIE');
     expect(op[3]?.shortLabel).toBe('Season 22');
+  });
+
+  it('enriches anime episode metadata and thumbnails from api.ani.zip mappings only', () => {
+    const parsed = parseAniZipEpisodesJson({
+      episodes: {
+        '1': {
+          title: { en: 'Tell Me, Teacher', ja: 'Oshiete' },
+          summary: 'Kei discovers something unusual.\nSource: AniDB',
+          image: 'https://artworks.thetvdb.com/banners/episodes/79062/301625.jpg',
+          airdate: '2002-01-10',
+          length: 24
+        },
+        S1: {
+          title: { en: 'Special Extra' },
+          image: 'https://artworks.thetvdb.com/banners/episodes/79062/special.jpg'
+        }
+      },
+      images: [{ coverType: 'Poster', url: 'https://ignored.example.com/poster.jpg' }]
+    });
+    expect(parsed.size).toBe(1);
+    const merged = mergeAniZipEpisodes(
+      [
+        { id: 1, seasonNumber: 1, episodeNumber: 1, name: 'Episode 1', overview: 'Fallback', stillUrl: 'https://fallback.jpg', airDate: '', runtime: 0 },
+        { id: 2, seasonNumber: 1, episodeNumber: 2, name: 'Episode 2', overview: 'Keep', stillUrl: 'https://keep2.jpg', airDate: '', runtime: 23 }
+      ],
+      parsed
+    );
+    expect(merged[0]?.name).toBe('Tell Me, Teacher');
+    expect(merged[0]?.overview).toBe('Kei discovers something unusual.');
+    expect(merged[0]?.stillUrl).toBe('https://artworks.thetvdb.com/banners/episodes/79062/301625.jpg');
+    expect(merged[0]?.airDate).toBe('2002-01-10');
+    expect(merged[0]?.runtime).toBe(24);
+    expect(merged[1]?.name).toBe('Episode 2');
+    expect(merged[1]?.stillUrl).toBe('https://keep2.jpg');
   });
 });
