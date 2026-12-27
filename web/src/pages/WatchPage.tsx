@@ -6,6 +6,7 @@ import {
   SUBTITLE_STYLE_PRESETS,
   VIDEO_ENHANCE_PRESETS,
   isManualOnlyServer,
+  resolveEmbedSandbox,
   type MediaDetails,
   type MediaItem,
   type SkipInterval,
@@ -1470,6 +1471,7 @@ export function WatchPage() {
               title={media?.title || 'Embedded player'}
               allow="autoplay; fullscreen; encrypted-media; picture-in-picture; screen-wake-lock"
               allowFullScreen
+              sandbox={resolveEmbedSandbox(resolution?.embedUrl)}
               referrerPolicy={resolution?.embedUrl?.includes('vidrift.') ? 'strict-origin-when-cross-origin' : 'no-referrer'}
               onError={() => {
                 if (!isManualServerPinned && !embedConfirmedRef.current) {

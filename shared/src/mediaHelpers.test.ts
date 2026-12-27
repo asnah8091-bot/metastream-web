@@ -17,7 +17,9 @@ import {
   getServerCapabilityTag,
   dedupeWatchHistoryEntries,
   isManualOnlyServer,
-  buildServerUrl
+  buildServerUrl,
+  resolveEmbedSandbox,
+  POPUP_BLOCKING_SANDBOX
 } from './mediaHelpers.js';
 import { LEGAL_LAST_UPDATED, LEGAL_SECTIONS, normalizeLegalTab } from './legal.js';
 import {
@@ -175,10 +177,12 @@ describe('shared registries and media helpers parity', () => {
     expect(isManualOnlyServer(STREAM_SERVERS.find((s) => s.name === 'VidLink'))).toBe(false);
   });
 
-  it('includes AniPM AniList and MyAnimeList servers strictly in ANIME_SERVERS', () => {
+  it('includes AniPM AniList and MyAnimeList servers strictly in ANIME_SERVERS with publishable key', () => {
     expect(STREAM_SERVERS.some((s) => s.primaryDomain === 'ani.pm')).toBe(false);
     for (const name of ['AniPM (AniList)', 'AniPM (MAL)', 'AniPM (AniList) (Dub)', 'AniPM (MAL) (Dub)']) {
-      expect(ANIME_SERVERS.some((s) => s.name === name && s.primaryDomain === 'ani.pm')).toBe(true);
+      const server = ANIME_SERVERS.find((s) => s.name === name && s.primaryDomain === 'ani.pm');
+      expect(server).toBeDefined();
+      expect(server?.template).toContain('?key=pk_live_Qa4tsXOednAahCovyZ9lPB22');
     }
   });
 
@@ -194,5 +198,17 @@ describe('shared registries and media helpers parity', () => {
     expect(animeDub?.isDub).toBe(true);
     expect(buildServerUrl(animeSub!.template, animeSub!.primaryDomain, { id: 209867, aniListId: 154587, ep: 2 })).toBe('https://embed.vidrift.net/embed/anilist/154587/2');
     expect(buildServerUrl(animeDub!.template, animeDub!.primaryDomain, { id: 209867, aniListId: 0, season: 1, ep: 2 })).toBe('https://embed.vidrift.net/embed/tv/209867/1/2?dub=1');
+  });
+
+  it('applies popup-blocking sandbox only to verified sandbox-compatible hosts', () => {
+    expect(resolveEmbedSandbox('https://vidsrc.pm/embed/movie/550')).toBe(POPUP_BLOCKING_SANDBOX);
+    expect(resolveEmbedSandbox('https://player.smashystream.com/movie/550')).toBe(POPUP_BLOCKING_SANDBOX);
+    expect(resolveEmbedSandbox('https://2embed.cc/embed/550')).toBe(POPUP_BLOCKING_SANDBOX);
+    expect(POPUP_BLOCKING_SANDBOX).not.toContain('allow-popups');
+    expect(resolveEmbedSandbox('https://vidlink.pro/movie/550')).toBeUndefined();
+    expect(resolveEmbedSandbox('https://vidsrc.su/embed/movie/550')).toBeUndefined();
+    expect(resolveEmbedSandbox('https://anixo.buzz/embed?mal=52991&ep=1&dub=0&server=1')).toBeUndefined();
+    expect(resolveEmbedSandbox('https://embed.vidrift.net/embed/movie/550')).toBeUndefined();
+    expect(resolveEmbedSandbox('https://keepfast.st/embed/movie/550')).toBeUndefined();
   });
 });

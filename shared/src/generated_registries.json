@@ -323,7 +323,7 @@
       "requiresInWebViewPlayback": false,
       "isSub": true,
       "isDub": false,
-      "template": "https://{domain}/embed/ani/{aniListId}/{ep}/sub"
+      "template": "https://{domain}/embed/ani/{aniListId}/{ep}/sub?key=pk_live_Qa4tsXOednAahCovyZ9lPB22"
     },
     {
       "name": "AniPM (MAL)",
@@ -333,7 +333,7 @@
       "requiresInWebViewPlayback": false,
       "isSub": true,
       "isDub": false,
-      "template": "https://{domain}/embed/mal/{malId}/{ep}/sub"
+      "template": "https://{domain}/embed/mal/{malId}/{ep}/sub?key=pk_live_Qa4tsXOednAahCovyZ9lPB22"
     },
     {
       "name": "AniPM (AniList) (Dub)",
@@ -343,7 +343,7 @@
       "requiresInWebViewPlayback": false,
       "isSub": false,
       "isDub": true,
-      "template": "https://{domain}/embed/ani/{aniListId}/{ep}/dub"
+      "template": "https://{domain}/embed/ani/{aniListId}/{ep}/dub?key=pk_live_Qa4tsXOednAahCovyZ9lPB22"
     },
     {
       "name": "AniPM (MAL) (Dub)",
@@ -353,7 +353,7 @@
       "requiresInWebViewPlayback": false,
       "isSub": false,
       "isDub": true,
-      "template": "https://{domain}/embed/mal/{malId}/{ep}/dub"
+      "template": "https://{domain}/embed/mal/{malId}/{ep}/dub?key=pk_live_Qa4tsXOednAahCovyZ9lPB22"
     },
     {
       "name": "VidRift (AniList)",

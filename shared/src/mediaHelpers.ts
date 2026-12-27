@@ -402,6 +402,31 @@ export function isManualOnlyServer(
   return domain.includes('vivarium.st') || name === 'vivarium';
 }
 
+const SANDBOX_SAFE_HOSTS = [
+  'vidsrc.pm',
+  'vidprime.top',
+  'smashystream.com',
+  'anyembed.xyz',
+  '2embed.cc',
+  '2embed.skin'
+];
+
+export const POPUP_BLOCKING_SANDBOX =
+  'allow-scripts allow-same-origin allow-forms allow-presentation';
+
+export function resolveEmbedSandbox(embedUrl: string | undefined): string | undefined {
+  if (!embedUrl) return undefined;
+  let host = '';
+  try {
+    host = new URL(embedUrl).hostname.toLowerCase();
+  } catch {
+    return undefined;
+  }
+  return SANDBOX_SAFE_HOSTS.some((d) => host === d || host.endsWith(`.${d}`))
+    ? POPUP_BLOCKING_SANDBOX
+    : undefined;
+}
+
 export function getServerCapabilityTag(
   name: string,
   primaryDomain: string,
