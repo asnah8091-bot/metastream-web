@@ -5,7 +5,7 @@ import {
   sliceTmdbEpisodesForEntry,
   type AniListFranchiseNode
 } from './animeFranchiseTimeline.js';
-import { mergeAniZipEpisodes, parseAniZipEpisodesJson } from './anilistRouter.js';
+import { matchSpecialMetaFromParent, mergeAniZipEpisodes, parseAniZipEpisodeBundle, parseAniZipEpisodesJson } from './anilistRouter.js';
 
 describe('anime chronological franchise timeline and merged TMDB slicing', () => {
   it('splits merged Jujutsu Kaisen TMDB Season 1 (59 eps) into chronological TV + Movie timeline', () => {
@@ -171,5 +171,12 @@ describe('anime chronological franchise timeline and merged TMDB slicing', () =>
     expect(merged[0]?.runtime).toBe(24);
     expect(merged[1]?.name).toBe('Episode 2');
     expect(merged[1]?.stillUrl).toBe('https://keep2.jpg');
+
+    const parentBundle = parseAniZipEpisodeBundle({
+      episodes: { S1: { title: { en: 'Secret Couple' }, airdate: '2002-10-25' } }
+    });
+    const matched = matchSpecialMetaFromParent(parentBundle.specials, 'OVA: Secret Couple', '2002-10-25');
+    expect(matched?.title).toBe('Secret Couple');
+    expect(matched?.airDate).toBe('2002-10-25');
   });
 });

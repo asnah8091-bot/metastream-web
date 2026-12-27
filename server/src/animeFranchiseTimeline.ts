@@ -473,7 +473,14 @@ export function sliceTmdbEpisodesForEntry(params: {
     todayIso = new Date().toISOString().slice(0, 10)
   } = params;
   const fmt = (entry.entryFormat || 'TV').toUpperCase();
-  const count = fmt === 'MOVIE' ? 1 : Math.max(entry.isUpcoming ? 1 : 12, entry.episodeCount || 0);
+  const count =
+    fmt === 'MOVIE'
+      ? 1
+      : (entry.episodeCount || 0) > 0
+        ? entry.episodeCount!
+        : fmt === 'OVA' || fmt === 'SPECIAL' || entry.isUpcoming
+          ? 1
+          : 12;
   const defaultStill = entry.backdropUrl || entry.posterUrl || fallbackBackdrop;
   const entryIdBase = (entry.aniListId || entry.id || entry.seasonNumber) * 10000;
 

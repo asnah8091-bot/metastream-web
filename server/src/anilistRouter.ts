@@ -63,22 +63,29 @@ export interface AniZipEpisodeMeta {
   runtime: number;
 }
 
+export interface AniZipEpisodeBundle {
+  regular: Map<number, AniZipEpisodeMeta>;
+  specials: AniZipEpisodeMeta[];
+}
+
 const timelineMemoryCache = new Map<string, { expiresAt: number; seasons: SeasonInfo[] }>();
-const aniZipEpisodeCache = new Map<string, { expiresAt: number; episodes: Map<number, AniZipEpisodeMeta> }>();
+const aniZipEpisodeCache = new Map<string, { expiresAt: number; bundle: AniZipEpisodeBundle }>();
 const NUMERIC_EP_KEY_RE = /^\d+$/;
+const SPECIAL_EP_KEY_RE = /^S\d+$/i;
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 const SOURCE_SUFFIX_RE = /\s*\n\s*Source:\s*.*$/i;
 
-export function parseAniZipEpisodesJson(raw: unknown): Map<number, AniZipEpisodeMeta> {
-  const out = new Map<number, AniZipEpisodeMeta>();
+export function parseAniZipEpisodeBundle(raw: unknown): AniZipEpisodeBundle {
+  const regular = new Map<number, AniZipEpisodeMeta>();
+  const specials: AniZipEpisodeMeta[] = [];
   const episodes = (raw as { episodes?: Record<string, unknown> } | null)?.episodes;
-  if (!episodes || typeof episodes !== 'object') return out;
+  if (!episodes || typeof episodes !== 'object') return { regular, specials };
 
   for (const [rawKey, rawVal] of Object.entries(episodes)) {
     const key = rawKey.trim();
-    if (!NUMERIC_EP_KEY_RE.test(key)) continue;
-    const epNum = Number(key);
-    if (!Number.isInteger(epNum) || epNum <= 0 || !rawVal || typeof rawVal !== 'object') continue;
+    const isRegular = NUMERIC_EP_KEY_RE.test(key);
+    const isSpecial = SPECIAL_EP_KEY_RE.test(key);
+    if ((!isRegular && !isSpecial) || !rawVal || typeof rawVal !== 'object') continue;
     const ep = rawVal as Record<string, unknown>;
     const titleObj = ep.title && typeof ep.title === 'object' ? (ep.title as Record<string, unknown>) : null;
     const title = ['en', 'x-jat', 'userPreferred', 'ja']
@@ -93,11 +100,45 @@ export function parseAniZipEpisodesJson(raw: unknown): Map<number, AniZipEpisode
     const rawDate = typeof ep.airdate === 'string' ? ep.airdate.trim() : '';
     const airDate = ISO_DATE_RE.test(rawDate) ? rawDate : '';
     const runtime = typeof ep.length === 'number' && Number.isFinite(ep.length) && ep.length > 0 ? Math.round(ep.length) : 0;
-    if (title || overview || stillUrl || airDate || runtime > 0) {
-      out.set(epNum, { title, overview, stillUrl, airDate, runtime });
+    if (!title && !overview && !stillUrl && !airDate && runtime <= 0) continue;
+    const meta: AniZipEpisodeMeta = { title, overview, stillUrl, airDate, runtime };
+    if (isRegular) {
+      const epNum = Number(key);
+      if (Number.isInteger(epNum) && epNum > 0) regular.set(epNum, meta);
+    } else {
+      specials.push(meta);
     }
   }
-  return out;
+  return { regular, specials };
+}
+
+export function parseAniZipEpisodesJson(raw: unknown): Map<number, AniZipEpisodeMeta> {
+  return parseAniZipEpisodeBundle(raw).regular;
+}
+
+export function matchSpecialMetaFromParent(
+  specials: AniZipEpisodeMeta[],
+  entryTitle: string,
+  airDate: string
+): AniZipEpisodeMeta | null {
+  if (specials.length === 0) return null;
+  const normEntry = entryTitle
+    .toLowerCase()
+    .replace(/^(ova|special|sp):\s*/, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+  if (normEntry) {
+    const byTitle = specials.find((sp) => {
+      const normSp = sp.title.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+      return normSp.length >= 3 && (normEntry === normSp || normEntry.includes(normSp) || normSp.includes(normEntry));
+    });
+    if (byTitle) return byTitle;
+  }
+  if (airDate.length === 10) {
+    const byDate = specials.find((sp) => sp.airDate === airDate);
+    if (byDate) return byDate;
+  }
+  return null;
 }
 
 export function mergeAniZipEpisodes(
@@ -119,31 +160,51 @@ export function mergeAniZipEpisodes(
   });
 }
 
-async function enrichEpisodesWithAniZip(
-  episodes: EpisodeItem[],
-  aniListId = 0,
-  malId = 0
-): Promise<EpisodeItem[]> {
-  if (episodes.length === 0 || (aniListId <= 0 && malId <= 0)) return episodes;
+async function fetchAniZipBundle(aniListId = 0, malId = 0): Promise<AniZipEpisodeBundle> {
+  if (aniListId <= 0 && malId <= 0) return { regular: new Map(), specials: [] };
   const cacheKey = aniListId > 0 ? `anilist_id=${aniListId}` : `mal_id=${malId}`;
   const cached = aniZipEpisodeCache.get(cacheKey);
-  if (cached && cached.expiresAt > Date.now()) {
-    return mergeAniZipEpisodes(episodes, cached.episodes);
-  }
+  if (cached && cached.expiresAt > Date.now()) return cached.bundle;
   try {
     const res = await fetchResilientText(`https://api.ani.zip/mappings?${cacheKey}`, {
       timeoutMs: 4000,
       headers: { Accept: 'application/json' }
     });
-    if (!res.ok || !res.body) return episodes;
-    const parsed = parseAniZipEpisodesJson(JSON.parse(res.body));
-    if (parsed.size > 0) {
-      aniZipEpisodeCache.set(cacheKey, { expiresAt: Date.now() + 30 * 60 * 1000, episodes: parsed });
+    if (!res.ok || !res.body) return { regular: new Map(), specials: [] };
+    const bundle = parseAniZipEpisodeBundle(JSON.parse(res.body));
+    if (bundle.regular.size > 0 || bundle.specials.length > 0) {
+      aniZipEpisodeCache.set(cacheKey, { expiresAt: Date.now() + 30 * 60 * 1000, bundle });
     }
-    return mergeAniZipEpisodes(episodes, parsed);
+    return bundle;
   } catch {
-    return episodes;
+    return { regular: new Map(), specials: [] };
   }
+}
+
+async function enrichEpisodesWithAniZip(
+  episodes: EpisodeItem[],
+  aniListId = 0,
+  malId = 0,
+  parentAniListId = 0,
+  parentMalId = 0,
+  entryFormat = 'TV',
+  entryTitle = '',
+  entryAirDate = ''
+): Promise<EpisodeItem[]> {
+  if (episodes.length === 0) return episodes;
+  const own = await fetchAniZipBundle(aniListId, malId);
+  if (own.regular.size > 0) {
+    return mergeAniZipEpisodes(episodes, own.regular);
+  }
+  const fmt = entryFormat.toUpperCase();
+  if ((fmt === 'OVA' || fmt === 'SPECIAL') && (parentAniListId > 0 || parentMalId > 0)) {
+    const parent = await fetchAniZipBundle(parentAniListId, parentMalId);
+    const matched = matchSpecialMetaFromParent(parent.specials, entryTitle, entryAirDate);
+    if (matched) {
+      return mergeAniZipEpisodes(episodes, new Map([[1, matched]]));
+    }
+  }
+  return episodes;
 }
 
 function sanitizeTitleForSearch(raw: string): string {
@@ -393,7 +454,20 @@ export async function buildEpisodesForFranchiseEntry(params: {
           });
         })();
 
-  return enrichEpisodesWithAniZip(baseEpisodes, entry.aniListId || 0, entry.malId || 0);
+  const parentTv = timeline.find((s) => {
+    const f = (s.entryFormat || '').toUpperCase();
+    return (f === 'TV' || f === 'TV_SHORT' || f === 'ONA') && ((s.aniListId || 0) > 0 || (s.malId || 0) > 0);
+  });
+  return enrichEpisodesWithAniZip(
+    baseEpisodes,
+    entry.aniListId || 0,
+    entry.malId || 0,
+    parentTv?.aniListId || 0,
+    parentTv?.malId || 0,
+    fmt,
+    entry.entryTitle || entry.shortLabel || entry.name || '',
+    entry.airDate || ''
+  );
 }
 
 function stripHtml(raw: string | null | undefined): string {
