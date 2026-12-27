@@ -360,7 +360,9 @@ export function buildChronologicalTimeline(
               ? 12
               : isUpcoming
                 ? 0
-                : 12;
+                : fmt === 'OVA' || fmt === 'SPECIAL'
+                  ? 1
+                  : 12;
 
     let tvSeasonNum = 0;
     let shortLabel = '';
