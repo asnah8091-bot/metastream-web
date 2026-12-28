@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { Router } from 'express';
+import { checkAnimeAvailability } from './animeAvailability.js';
 import {
   mergeMultiYearResults,
   parseCommaSeparatedYears,
@@ -988,6 +989,33 @@ export function createAniListRouter(tmdbBridge?: AniListTmdbBridge): Router {
       res.json({ episodes });
     } catch (err) {
       res.status(502).json({ error: (err as Error).message, episodes: [] });
+    }
+  });
+
+  router.get('/availability', async (req, res) => {
+    try {
+      const aniListId = Math.max(0, Number(req.query.aniListId ?? 0) || 0);
+      const malId = Math.max(0, Number(req.query.malId ?? 0) || 0);
+      const isUpcoming = String(req.query.isUpcoming ?? 'false').toLowerCase() === 'true';
+      const hasTmdbMatch = String(req.query.hasTmdbMatch ?? 'false').toLowerCase() === 'true';
+      const hasAniZipData = String(req.query.hasAniZipData ?? 'false').toLowerCase() === 'true';
+      const result = await checkAnimeAvailability({
+        aniListId,
+        malId,
+        isUpcoming,
+        hasTmdbMatch,
+        hasAniZipData
+      });
+      res.json(result);
+    } catch (err) {
+      res.json({
+        status: 'UNKNOWN',
+        hasSub: null,
+        hasDub: null,
+        availableEpisodes: [],
+        reason: (err as Error).message,
+        checkedAtMs: Date.now()
+      });
     }
   });
 

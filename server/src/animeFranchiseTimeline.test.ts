@@ -179,4 +179,33 @@ describe('anime chronological franchise timeline and merged TMDB slicing', () =>
     expect(matched?.title).toBe('Secret Couple');
     expect(matched?.airDate).toBe('2002-10-25');
   });
+
+  it('avoids doubled OVA suffix in shortLabel and pillLabel', () => {
+    const timeline = buildChronologicalTimeline(
+      [
+        {
+          id: 203368,
+          format: 'OVA',
+          episodes: 1,
+          durationMinutes: 29,
+          status: 'FINISHED',
+          title: 'Onegai Teacher OVA',
+          romajiTitle: 'Onegai Teacher OVA',
+          airDate: '2026-11-12',
+          sortYear: 2026,
+          sortMonth: 11,
+          sortDay: 12,
+          posterUrl: '',
+          backdropUrl: '',
+          overview: '',
+          sequelIds: []
+        }
+      ],
+      [],
+      'Please Teacher!',
+      '2026-12-27'
+    );
+    expect(timeline[0]?.shortLabel).toBe('OVA: Onegai Teacher');
+    expect(timeline[0]?.pillLabel).toBe('OVA: Onegai Teacher (2026)');
+  });
 });

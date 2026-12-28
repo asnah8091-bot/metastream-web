@@ -51,6 +51,11 @@ export function MediaDetailPage() {
   const [torrentPackMode, setTorrentPackMode] = useState(false);
   const [seasonsExpanded, setSeasonsExpanded] = useState(false);
   const [episodes, setEpisodes] = useState<EpisodeItem[]>([]);
+  const [availability, setAvailability] = useState<{
+    status: 'PLAYABLE' | 'UNRELEASED' | 'NO_STREAM_CONFIRMED' | 'UNKNOWN';
+    hasSub: boolean | null;
+    hasDub: boolean | null;
+  } | null>(null);
   const [loading, setLoading] = useState(true);
   const [playlistModalOpen, setPlaylistModalOpen] = useState(false);
 
@@ -141,6 +146,37 @@ export function MediaDetailPage() {
 
   const seasons = (details?.seasons ?? []).filter((s) => s.seasonNumber >= 1);
   const activeSeasonMeta = seasons.find((s) => s.seasonNumber === selectedSeason);
+
+  useEffect(() => {
+    if (!activeItem || (!isAniListRoute && !(activeItem.aniListId && activeItem.aniListId > 0))) {
+      setAvailability(null);
+      return;
+    }
+    const entryAniListId = (activeSeasonMeta?.aniListId ?? 0) > 0
+      ? Number(activeSeasonMeta?.aniListId)
+      : (activeItem.aniListId || (isAniListRoute ? numericId : 0));
+    if (entryAniListId <= 0) {
+      setAvailability(null);
+      return;
+    }
+    const controller = new AbortController();
+    const hasTmdbMatch = Boolean(activeItem.tmdbId > 0 && (activeSeasonMeta?.tmdbSeasonNumber ?? 0) > 0);
+    const hasAniZipData = episodes.some((e) => e.name && !/^Episode\s+\d+$/i.test(e.name));
+    apiClient
+      .getAnimeAvailability(
+        {
+          aniListId: entryAniListId,
+          malId: activeSeasonMeta?.malId || 0,
+          isUpcoming: Boolean(activeSeasonMeta?.isUpcoming),
+          hasTmdbMatch,
+          hasAniZipData
+        },
+        controller.signal
+      )
+      .then((res) => setAvailability(res))
+      .catch(() => setAvailability(null));
+    return () => controller.abort();
+  }, [activeItem, activeSeasonMeta, isAniListRoute, numericId, episodes]);
 
   useEffect(() => {
     if (tab !== 'TORRENTS' || torrentsLoaded || !activeItem?.title) return;
@@ -241,9 +277,10 @@ export function MediaDetailPage() {
   ].filter(Boolean).join(', ') || '1 Season';
   const curSeasonTitle = activeSeasonMeta?.shortLabel || `Season ${selectedSeason}`;
   const curYear = activeSeasonMeta?.airDate?.slice(0, 4);
+  const curEpCount = episodes.length || activeSeasonMeta?.episodeCount || 0;
   const curSubtitle = activeSeasonMeta?.entryFormat === 'MOVIE'
     ? `${activeSeasonMeta.isUpcoming ? 'Upcoming movie' : 'Feature Movie'}${curYear ? ` • ${curYear}` : ''}`
-    : `${episodes.length || activeSeasonMeta?.episodeCount || 0} episodes${curYear ? ` • ${curYear}` : ''}`;
+    : `${curEpCount} ${curEpCount === 1 ? 'episode' : 'episodes'}${curYear ? ` • ${curYear}` : ''}`;
 
   return (
     <main>
@@ -358,10 +395,22 @@ export function MediaDetailPage() {
               ? isSeries
                 ? `Resume ${playBadgeLabel} (${formatPos(resumeEntry.positionMs)})`
                 : `Resume Playback (${formatPos(resumeEntry.positionMs)})`
-              : isSeries && playEpisode > 1
-                ? `Play ${playBadgeLabel}`
-                : 'Instant Stream'}
+              : availability?.status === 'NO_STREAM_CONFIRMED'
+                ? 'No Stream Yet (Try Servers)'
+                : isSeries && playEpisode > 1
+                  ? `Play ${playBadgeLabel}`
+                  : 'Instant Stream'}
           </Link>
+          {availability?.status === 'NO_STREAM_CONFIRMED' && (
+            <span className="meta-pill" style={{ borderColor: 'rgba(255,107,107,0.45)', color: '#ffb3b3' }}>
+              No Stream Yet
+            </span>
+          )}
+          {availability?.status === 'PLAYABLE' && (availability.hasSub || availability.hasDub) && (
+            <span className="meta-pill">
+              {availability.hasSub && availability.hasDub ? 'SUB • DUB' : availability.hasSub ? 'SUB ONLY' : 'DUB'}
+            </span>
+          )}
 
           <button className="pill-btn detail-secondary-btn" onClick={() => setPlaylistModalOpen(true)}>
             + Playlist

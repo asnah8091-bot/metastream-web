@@ -379,16 +379,20 @@ export function buildChronologicalTimeline(
           : `Movie: ${pillSub}`;
     } else if (fmt === 'OVA' || fmt === 'SPECIAL') {
       const tag = fmt === 'OVA' ? 'OVA' : 'Special';
-      const sub = extractDistinctSubtitle(node.title, normBase, false);
+      const suffixPattern = fmt === 'OVA' ? /\s*\bova\b\s*$/i : /\s*\bspecial\b\s*$/i;
+      const sub = extractDistinctSubtitle(node.title, normBase, false)
+        .replace(suffixPattern, '')
+        .replace(/[\-–—:\s]+$/, '')
+        .trim();
       const pillSub = abbreviate(sub, 18);
       shortLabel = sub ? `${tag}: ${sub}` : tag;
       pillLabel = isUpcoming
-        ? `${tag}: ${pillSub} (Upcoming)`
+        ? pillSub ? `${tag}: ${pillSub} (Upcoming)` : `${tag} (Upcoming)`
         : epCount > 1
-          ? `${tag}: ${pillSub} (${epCount} Ep)`
+          ? pillSub ? `${tag}: ${pillSub} (${epCount} Ep)` : `${tag} (${epCount} Ep)`
           : yearStr
-            ? `${tag}: ${pillSub} (${yearStr})`
-            : `${tag}: ${pillSub}`;
+            ? pillSub ? `${tag}: ${pillSub} (${yearStr})` : `${tag} (${yearStr})`
+            : shortLabel;
     } else {
       const parsed = parseTvSeasonLabel(node.title, tvOrdinal);
       tvOrdinal = parsed.nextOrdinal;

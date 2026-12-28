@@ -156,6 +156,31 @@ export const apiClient = {
     return fetchJson<{ episodes: EpisodeItem[] }>(`/api/anilist/entry-episodes?${qs.toString()}`, signal);
   },
 
+  getAnimeAvailability(
+    params: {
+      aniListId?: number;
+      malId?: number;
+      isUpcoming?: boolean;
+      hasTmdbMatch?: boolean;
+      hasAniZipData?: boolean;
+    },
+    signal?: AbortSignal
+  ) {
+    const qs = new URLSearchParams();
+    if (params.aniListId) qs.set('aniListId', String(params.aniListId));
+    if (params.malId) qs.set('malId', String(params.malId));
+    if (params.isUpcoming) qs.set('isUpcoming', 'true');
+    if (params.hasTmdbMatch) qs.set('hasTmdbMatch', 'true');
+    if (params.hasAniZipData) qs.set('hasAniZipData', 'true');
+    return fetchJson<{
+      status: 'PLAYABLE' | 'UNRELEASED' | 'NO_STREAM_CONFIRMED' | 'UNKNOWN';
+      hasSub: boolean | null;
+      hasDub: boolean | null;
+      availableEpisodes: number[];
+      reason: string;
+    }>(`/api/anilist/availability?${qs.toString()}`, signal);
+  },
+
   getCalendar(region: string, filter: CalendarCategoryFilter = 'ALL', signal?: AbortSignal) {
     const qs = new URLSearchParams({ region, filter });
     return fetchJson<{ entries: CalendarEntry[]; rows: CalendarRow[]; todayIso: string }>(
