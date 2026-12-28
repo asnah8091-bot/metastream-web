@@ -82,4 +82,66 @@ describe('animeAvailability', () => {
     });
     expect(res.status).toBe('UNKNOWN');
   });
+
+  it('checks the requested episode instead of assuming episode 1', () => {
+    const ep12 = classifyAnimeAvailability({
+      malId: 52991,
+      isUpcoming: false,
+      hasTmdbMatch: true,
+      hasAniZipData: true,
+      aniPmAvailable: true,
+      aniPmSub: true,
+      aniPmDub: false,
+      aniPmEpisodes: [1, 2, 12],
+      vidRiftStatusCode: 404,
+      episode: 12,
+      nowMs: 1000
+    });
+    expect(ep12.status).toBe('PLAYABLE');
+
+    const ep13Missing = classifyAnimeAvailability({
+      malId: 52991,
+      isUpcoming: false,
+      hasTmdbMatch: true,
+      hasAniZipData: true,
+      aniPmAvailable: true,
+      aniPmSub: true,
+      aniPmDub: false,
+      aniPmEpisodes: [1, 2, 12],
+      vidRiftStatusCode: 404,
+      episode: 13,
+      nowMs: 1000
+    });
+    expect(ep13Missing.status).toBe('NO_STREAM_CONFIRMED');
+
+    const ep13VidRiftOk = classifyAnimeAvailability({
+      malId: 52991,
+      isUpcoming: false,
+      hasTmdbMatch: true,
+      hasAniZipData: true,
+      aniPmAvailable: true,
+      aniPmSub: true,
+      aniPmDub: false,
+      aniPmEpisodes: [1, 2, 12],
+      vidRiftStatusCode: 200,
+      episode: 13,
+      nowMs: 1000
+    });
+    expect(ep13VidRiftOk.status).toBe('PLAYABLE');
+
+    const ep13Timeout = classifyAnimeAvailability({
+      malId: 52991,
+      isUpcoming: false,
+      hasTmdbMatch: true,
+      hasAniZipData: true,
+      aniPmAvailable: true,
+      aniPmSub: true,
+      aniPmDub: false,
+      aniPmEpisodes: [1, 2, 12],
+      vidRiftStatusCode: null,
+      episode: 13,
+      nowMs: 1000
+    });
+    expect(ep13Timeout.status).toBe('UNKNOWN');
+  });
 });

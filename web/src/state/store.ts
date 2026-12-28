@@ -48,7 +48,7 @@ function defaultPreferences(existingId?: string): UserPreferencesState {
     contentLanguage: 'HINDI',
     playbackMode: 'auto',
     preferredServer: 'VidLink',
-    preferredAnimeServer: 'Anixo Sora',
+    preferredAnimeServer: 'AniPM (AniList)',
     videoEnhanceMode: fourK.id,
     sharpnessPercent: fourK.defaultSharpnessPercent,
     glowPercent: fourK.defaultGlowPercent,
@@ -104,9 +104,14 @@ export function loadStoreState(): StoreState {
     }
     const parsed = JSON.parse(raw) as Partial<StoreState>;
     const prefs = defaultPreferences(parsed.preferences?.userId);
+    const mergedPrefs = { ...prefs, ...(parsed.preferences ?? {}), userId: prefs.userId };
+    // Migrate legacy dead Anixo Sora default to AniPM (AniList)
+    if (mergedPrefs.preferredAnimeServer === 'Anixo Sora') {
+      mergedPrefs.preferredAnimeServer = 'AniPM (AniList)';
+    }
     cachedState = {
       displayName: typeof parsed.displayName === 'string' && parsed.displayName.trim() ? parsed.displayName.trim() : 'MetaStream Viewer',
-      preferences: { ...prefs, ...(parsed.preferences ?? {}), userId: prefs.userId },
+      preferences: mergedPrefs,
       watchLater: Array.isArray(parsed.watchLater) ? parsed.watchLater : [],
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites : [],
       playlists: Array.isArray(parsed.playlists) ? parsed.playlists : [],

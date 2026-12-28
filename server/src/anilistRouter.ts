@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import { Router } from 'express';
-import { checkAnimeAvailability } from './animeAvailability.js';
+import { Router, json as expressJson } from 'express';
+import { checkAnimeAvailability, checkAnimeAvailabilityBatch } from './animeAvailability.js';
 import {
   mergeMultiYearResults,
   parseCommaSeparatedYears,
@@ -996,6 +996,7 @@ export function createAniListRouter(tmdbBridge?: AniListTmdbBridge): Router {
     try {
       const aniListId = Math.max(0, Number(req.query.aniListId ?? 0) || 0);
       const malId = Math.max(0, Number(req.query.malId ?? 0) || 0);
+      const episode = Math.max(1, Number(req.query.episode ?? 1) || 1);
       const isUpcoming = String(req.query.isUpcoming ?? 'false').toLowerCase() === 'true';
       const hasTmdbMatch = String(req.query.hasTmdbMatch ?? 'false').toLowerCase() === 'true';
       const hasAniZipData = String(req.query.hasAniZipData ?? 'false').toLowerCase() === 'true';
@@ -1004,7 +1005,8 @@ export function createAniListRouter(tmdbBridge?: AniListTmdbBridge): Router {
         malId,
         isUpcoming,
         hasTmdbMatch,
-        hasAniZipData
+        hasAniZipData,
+        episode
       });
       res.json(result);
     } catch (err) {
@@ -1016,6 +1018,18 @@ export function createAniListRouter(tmdbBridge?: AniListTmdbBridge): Router {
         reason: (err as Error).message,
         checkedAtMs: Date.now()
       });
+    }
+  });
+
+  router.post('/availability/batch', expressJson({ limit: '16kb' }), async (req, res) => {
+    try {
+      const rawItems = Array.isArray((req.body as { items?: unknown })?.items)
+        ? ((req.body as { items: Array<{ aniListId: number; malId?: number }> }).items)
+        : [];
+      const results = await checkAnimeAvailabilityBatch(rawItems);
+      res.json({ results });
+    } catch {
+      res.json({ results: {} });
     }
   });
 

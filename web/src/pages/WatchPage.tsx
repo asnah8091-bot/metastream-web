@@ -22,6 +22,11 @@ import {
   type SettingsDrawerTab
 } from '../components/PlayerSettingsModal';
 import { apiClient } from '../services/apiClient';
+import {
+  isTitleUnavailable,
+  pickNextHealthyServer,
+  recordTitleUnavailable
+} from '../services/serverHealth';
 import { applyWebAudioEnhance } from '../services/audioEnhanceWeb';
 import {
   findActiveSkipInterval,
@@ -937,14 +942,27 @@ export function WatchPage() {
   ]), [autoSelectableServers, resolution?.serverName, isActiveManualOnly]);
   const stageBackdrop = media?.backdropUrl || media?.posterUrl || '';
 
+  const titleCooldownKey = `${isAnime ? 'anime' : type}:${numericId}:s${season}e${episode}:${isDub ? 'dub' : 'sub'}`;
+
   const advanceToNextServer = (reason: string) => {
     const activeName = resolution?.serverName || effectiveServer;
+    const activeDomain = resolution?.availableServers.find((s) => s.name === activeName)?.primaryDomain || '';
+    if (
+      activeDomain &&
+      /404|410|500|fail|error|unavailable|wont-play/i.test(reason)
+    ) {
+      recordTitleUnavailable(activeDomain, titleCooldownKey);
+    }
     const nextFailed = activeName && !failedServers.includes(activeName)
       ? [...failedServers, activeName]
       : failedServers;
     setFailedServers(nextFailed);
-    const candidate = autoSelectableServers.find((s) => s.name !== activeName && !nextFailed.includes(s.name))
-      ?? autoSelectableServers.find((s) => s.name !== activeName);
+    const candidate = pickNextHealthyServer(
+      autoSelectableServers,
+      titleCooldownKey,
+      activeName,
+      nextFailed
+    );
     if (!candidate) {
       showOsd('No other servers left for this title');
       return;
@@ -956,6 +974,25 @@ export function WatchPage() {
     setForceEmbed(Boolean(candidate.requiresInWebViewPlayback ?? true));
     showOsd(`Switched to ${candidate.name} (${reason})`);
   };
+
+  useEffect(() => {
+    if (!resolution || isManualServerPinned || loading || errorMsg) return;
+    const activeSrv = resolution.availableServers.find((s) => s.name === resolution.serverName);
+    if (activeSrv && isTitleUnavailable(activeSrv.primaryDomain, titleCooldownKey)) {
+      const next = pickNextHealthyServer(
+        autoSelectableServers,
+        titleCooldownKey,
+        activeSrv.name,
+        failedServers
+      );
+      if (next && next.name !== activeSrv.name && !failedServers.includes(next.name)) {
+        setFailedServers((prev) => [...prev, activeSrv.name]);
+        setSelectedServer(next.name);
+        setAutoRouteOverride(false);
+        setForceEmbed(Boolean(next.requiresInWebViewPlayback ?? true));
+      }
+    }
+  }, [resolution, isManualServerPinned, loading, errorMsg, titleCooldownKey, autoSelectableServers, failedServers]);
 
   useEffect(() => {
     setFailedServers([]);

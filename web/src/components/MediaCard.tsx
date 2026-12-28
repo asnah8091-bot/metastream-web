@@ -7,6 +7,7 @@ import {
   isUpcomingMedia,
   type MediaItem
 } from '@metaserch/shared';
+import { getCachedBadge, requestAnimeBadge, type BadgeEntry } from '../services/availabilityBadgeCache';
 
 interface Props {
   item: MediaItem;
@@ -18,18 +19,33 @@ interface Props {
 
 export function MediaCard({ item, subtitleOverride, progressPercent, rankIndex, upcomingDateLabel }: Props) {
   const [imgStatus, setImgStatus] = useState<'loading' | 'loaded' | 'error'>(item.posterUrl ? 'loading' : 'error');
+  const aniListBadgeId = (String(item.mediaType).toUpperCase() === 'ANIME' || (item.tmdbId <= 0 && Boolean(item.aniListId)))
+    ? Number(item.aniListId || 0)
+    : 0;
+  const [availBadge, setAvailBadge] = useState<BadgeEntry | null>(() =>
+    aniListBadgeId > 0 ? getCachedBadge(aniListBadgeId) : null
+  );
 
   useEffect(() => {
     setImgStatus(item.posterUrl ? 'loading' : 'error');
   }, [item.posterUrl]);
 
+  const isUpcoming = Boolean(upcomingDateLabel) || isUpcomingMedia(item);
+  useEffect(() => {
+    if (isUpcoming || aniListBadgeId <= 0) {
+      setAvailBadge(null);
+      return;
+    }
+    return requestAnimeBadge(aniListBadgeId, (entry) => setAvailBadge(entry));
+  }, [aniListBadgeId, isUpcoming]);
+
   const isAniListOnly = item.tmdbId <= 0 && Boolean(item.aniListId);
   const targetId = item.tmdbId > 0 ? item.tmdbId : (item.aniListId || item.id);
   const typePath = isAniListOnly ? 'anilist' : String(item.mediaType).toLowerCase();
   const detailPath = `/detail/${typePath}/${targetId}`;
-  const isUpcoming = Boolean(upcomingDateLabel) || isUpcomingMedia(item);
   const isOngoing = !isUpcoming && isOngoingSeriesItem(item);
   const isRecentlyAdded = !isUpcoming && isRecentlyAddedItem(item);
+  const isNoStreamConfirmed = !isUpcoming && availBadge?.status === 'NO_STREAM_CONFIRMED';
   const qualityBadge = !isUpcoming ? getQualityBadge(item) : '';
   const year = item.releaseDate ? item.releaseDate.slice(0, 4) : '';
   const ratingText = item.voteAverage >= 0.1 ? item.voteAverage.toFixed(1) : '';
@@ -60,6 +76,8 @@ export function MediaCard({ item, subtitleOverride, progressPercent, rankIndex, 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
             {isUpcoming ? (
               <span className="badge badge-upcoming">UPCOMING</span>
+            ) : isNoStreamConfirmed ? (
+              <span className="badge badge-cam">NO STREAM</span>
             ) : isOngoing ? (
               <span className="badge badge-ongoing">ONGOING</span>
             ) : null}

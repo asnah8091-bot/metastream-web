@@ -147,6 +147,20 @@ describe('server API routes and embed-only stream resolution', () => {
     const malDubBody = await malDub.json() as { embedUrl: string; serverName: string };
     expect(malDubBody.serverName).toBe('AniPM (MAL) (Dub)');
     expect(malDubBody.embedUrl).toBe('https://ani.pm/embed/mal/52991/3/dub?key=pk_live_Qa4tsXOednAahCovyZ9lPB22');
+
+    const defaultSub = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=0&mediaType=ANIME&season=1&episode=1&malId=52991&aniListId=154587`);
+    const defaultSubBody = await defaultSub.json() as { serverName: string; availableServers: Array<{ name: string }> };
+    expect(defaultSubBody.serverName).toBe('AniPM (AniList)');
+    expect(defaultSubBody.availableServers.slice(0, 4).map((s) => s.name)).toEqual([
+      'AniPM (AniList)',
+      'AniPM (MAL)',
+      'VidRift (AniList)',
+      'AnimeEmbed'
+    ]);
+
+    const defaultDub = await fetch(`${baseUrl}/api/streams/resolve?tmdbId=0&mediaType=ANIME&season=1&episode=1&malId=52991&aniListId=154587&dub=true`);
+    const defaultDubBody = await defaultDub.json() as { serverName: string };
+    expect(defaultDubBody.serverName).toBe('AniPM (AniList) (Dub)');
   });
 
   it('resolves VidRift for movies, TV shows, and anime cleanly', async () => {

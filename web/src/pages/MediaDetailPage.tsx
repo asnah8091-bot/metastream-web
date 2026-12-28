@@ -167,6 +167,7 @@ export function MediaDetailPage() {
         {
           aniListId: entryAniListId,
           malId: activeSeasonMeta?.malId || 0,
+          episode: selectedTorrentEp || 1,
           isUpcoming: Boolean(activeSeasonMeta?.isUpcoming),
           hasTmdbMatch,
           hasAniZipData
@@ -176,7 +177,7 @@ export function MediaDetailPage() {
       .then((res) => setAvailability(res))
       .catch(() => setAvailability(null));
     return () => controller.abort();
-  }, [activeItem, activeSeasonMeta, isAniListRoute, numericId, episodes]);
+  }, [activeItem, activeSeasonMeta, isAniListRoute, numericId, episodes, selectedTorrentEp]);
 
   useEffect(() => {
     if (tab !== 'TORRENTS' || torrentsLoaded || !activeItem?.title) return;

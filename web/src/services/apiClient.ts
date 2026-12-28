@@ -160,6 +160,7 @@ export const apiClient = {
     params: {
       aniListId?: number;
       malId?: number;
+      episode?: number;
       isUpcoming?: boolean;
       hasTmdbMatch?: boolean;
       hasAniZipData?: boolean;
@@ -169,6 +170,7 @@ export const apiClient = {
     const qs = new URLSearchParams();
     if (params.aniListId) qs.set('aniListId', String(params.aniListId));
     if (params.malId) qs.set('malId', String(params.malId));
+    if (params.episode && params.episode > 0) qs.set('episode', String(params.episode));
     if (params.isUpcoming) qs.set('isUpcoming', 'true');
     if (params.hasTmdbMatch) qs.set('hasTmdbMatch', 'true');
     if (params.hasAniZipData) qs.set('hasAniZipData', 'true');
@@ -179,6 +181,18 @@ export const apiClient = {
       availableEpisodes: number[];
       reason: string;
     }>(`/api/anilist/availability?${qs.toString()}`, signal);
+  },
+
+  async getAnimeAvailabilityBatch(items: Array<{ aniListId: number; malId?: number }>) {
+    const res = await fetch('/api/anilist/availability/batch', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ items })
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return (await res.json()) as {
+      results: Record<number, { status: 'PLAYABLE' | 'UNRELEASED' | 'NO_STREAM_CONFIRMED' | 'UNKNOWN'; hasSub: boolean | null; hasDub: boolean | null }>;
+    };
   },
 
   getCalendar(region: string, filter: CalendarCategoryFilter = 'ALL', signal?: AbortSignal) {

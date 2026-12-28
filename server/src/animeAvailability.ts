@@ -52,9 +52,11 @@ export function classifyAnimeAvailability(params: {
   aniPmDub: boolean | null;
   aniPmEpisodes: number[];
   vidRiftStatusCode: number | null;
+  episode?: number;
   nowMs?: number;
 }): AnimeAvailabilityResult {
   const nowMs = params.nowMs ?? Date.now();
+  const targetEp = Math.max(1, Number(params.episode ?? 1) || 1);
   if (params.isUpcoming) {
     return {
       status: 'UNRELEASED',
@@ -65,17 +67,32 @@ export function classifyAnimeAvailability(params: {
       checkedAtMs: nowMs
     };
   }
-  if (params.aniPmAvailable === true || params.vidRiftStatusCode === 200) {
+  const aniPmHasSpecificEp = params.aniPmAvailable === true &&
+    (params.aniPmEpisodes.length === 0 || params.aniPmEpisodes.includes(targetEp));
+  const aniPmMissingSpecificEp = params.aniPmAvailable === true &&
+    params.aniPmEpisodes.length > 0 && !params.aniPmEpisodes.includes(targetEp);
+
+  if (aniPmHasSpecificEp || params.vidRiftStatusCode === 200) {
     return {
       status: 'PLAYABLE',
       hasSub: params.aniPmSub,
       hasDub: params.aniPmDub,
       availableEpisodes: params.aniPmEpisodes,
-      reason: params.aniPmAvailable === true ? 'Confirmed on AniPM' : 'Confirmed on VidRift',
+      reason: aniPmHasSpecificEp ? `Confirmed on AniPM (ep ${targetEp})` : `Confirmed on VidRift (ep ${targetEp})`,
       checkedAtMs: nowMs
     };
   }
   const vidRiftMissing = params.vidRiftStatusCode === 404 || params.vidRiftStatusCode === 410;
+  if (aniPmMissingSpecificEp && vidRiftMissing) {
+    return {
+      status: 'NO_STREAM_CONFIRMED',
+      hasSub: params.aniPmSub,
+      hasDub: params.aniPmDub,
+      availableEpisodes: params.aniPmEpisodes,
+      reason: `Episode ${targetEp} missing on both AniPM and VidRift`,
+      checkedAtMs: nowMs
+    };
+  }
   if (
     params.malId <= 0 &&
     !params.hasTmdbMatch &&
@@ -113,9 +130,11 @@ async function probeAniPm(aniListId: number): Promise<AniPmProbe | null> {
   const timer = setTimeout(() => controller.abort(), 2500);
   try {
     const res = await fetch(`https://anipm.pk/api/anime/beta-server/${aniListId}`, {
+      cache: 'no-store',
       headers: {
         'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36',
-        Accept: 'application/json'
+        Accept: 'application/json',
+        'Cache-Control': 'no-store'
       },
       signal: controller.signal
     });
@@ -128,11 +147,11 @@ async function probeAniPm(aniListId: number): Promise<AniPmProbe | null> {
   }
 }
 
-async function probeVidRiftStatus(aniListId: number): Promise<number | null> {
+async function probeVidRiftStatus(aniListId: number, episode: number): Promise<number | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2500);
   try {
-    const res = await fetch(`https://embed.vidrift.net/embed/anilist/${aniListId}/1`, {
+    const res = await fetch(`https://embed.vidrift.net/embed/anilist/${aniListId}/${episode}`, {
       method: 'HEAD',
       headers: {
         'User-Agent': 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36'
@@ -153,8 +172,10 @@ export async function checkAnimeAvailability(params: {
   isUpcoming: boolean;
   hasTmdbMatch: boolean;
   hasAniZipData: boolean;
+  episode?: number;
 }): Promise<AnimeAvailabilityResult> {
   const now = Date.now();
+  const targetEp = Math.max(1, Number(params.episode ?? 1) || 1);
   if (params.isUpcoming) {
     return classifyAnimeAvailability({
       malId: params.malId,
@@ -166,20 +187,21 @@ export async function checkAnimeAvailability(params: {
       aniPmDub: null,
       aniPmEpisodes: [],
       vidRiftStatusCode: null,
+      episode: targetEp,
       nowMs: now
     });
   }
   if (!params.aniListId || params.aniListId <= 0) {
     return { status: 'UNKNOWN', hasSub: null, hasDub: null, availableEpisodes: [], reason: 'No AniList ID', checkedAtMs: now };
   }
-  const cacheKey = `${params.aniListId}:${params.malId}:${params.hasTmdbMatch ? 1 : 0}:${params.hasAniZipData ? 1 : 0}`;
+  const cacheKey = `${params.aniListId}:${targetEp}:${params.malId}:${params.hasTmdbMatch ? 1 : 0}:${params.hasAniZipData ? 1 : 0}`;
   const cached = availabilityCache.get(cacheKey);
   if (cached && cached.expiresAt > now) {
     return cached.result;
   }
   const [aniPmProbe, vidRiftStatusCode] = await Promise.all([
     probeAniPm(params.aniListId),
-    probeVidRiftStatus(params.aniListId)
+    probeVidRiftStatus(params.aniListId, targetEp)
   ]);
   const result = classifyAnimeAvailability({
     malId: params.malId,
@@ -191,8 +213,30 @@ export async function checkAnimeAvailability(params: {
     aniPmDub: aniPmProbe?.hasDub ?? null,
     aniPmEpisodes: aniPmProbe?.episodes ?? [],
     vidRiftStatusCode,
+    episode: targetEp,
     nowMs: now
   });
   availabilityCache.set(cacheKey, { expiresAt: now + ttlFor(result.status), result });
   return result;
+}
+
+export async function checkAnimeAvailabilityBatch(
+  items: Array<{ aniListId: number; malId?: number }>
+): Promise<Record<number, { status: AvailabilityStatus; hasSub: boolean | null; hasDub: boolean | null }>> {
+  const unique = items.filter((it) => Number(it.aniListId) > 0).slice(0, 12);
+  const out: Record<number, { status: AvailabilityStatus; hasSub: boolean | null; hasDub: boolean | null }> = {};
+  await Promise.all(
+    unique.map(async (it) => {
+      const res = await checkAnimeAvailability({
+        aniListId: Number(it.aniListId),
+        malId: Number(it.malId ?? 0) || 0,
+        isUpcoming: false,
+        hasTmdbMatch: false,
+        hasAniZipData: false,
+        episode: 1
+      });
+      out[Number(it.aniListId)] = { status: res.status, hasSub: res.hasSub, hasDub: res.hasDub };
+    })
+  );
+  return out;
 }
