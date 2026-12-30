@@ -47,8 +47,8 @@ function defaultPreferences(existingId?: string): UserPreferencesState {
     region: 'IN',
     contentLanguage: 'HINDI',
     playbackMode: 'auto',
-    preferredServer: 'VidLink',
-    preferredAnimeServer: 'AniPM (AniList)',
+    preferredServer: '1337embed',
+    preferredAnimeServer: '1337embed (AniList)',
     videoEnhanceMode: fourK.id,
     sharpnessPercent: fourK.defaultSharpnessPercent,
     glowPercent: fourK.defaultGlowPercent,
@@ -64,6 +64,7 @@ function defaultPreferences(existingId?: string): UserPreferencesState {
     subtitleEdgeStyle: 'DEFAULT',
     profileAvatarId: 'default',
     autoSkipIntro: false,
+    autoPlay: true,
     autoPlayNext: true,
     adultFilter: false
   };
@@ -105,9 +106,30 @@ export function loadStoreState(): StoreState {
     const parsed = JSON.parse(raw) as Partial<StoreState>;
     const prefs = defaultPreferences(parsed.preferences?.userId);
     const mergedPrefs = { ...prefs, ...(parsed.preferences ?? {}), userId: prefs.userId };
-    // Migrate legacy dead Anixo Sora default to AniPM (AniList)
-    if (mergedPrefs.preferredAnimeServer === 'Anixo Sora') {
-      mergedPrefs.preferredAnimeServer = 'AniPM (AniList)';
+    // Migrate removed dead/bad-ad servers to active defaults
+    const removedAnimeServers = new Set([
+      'AnimeEmbed',
+      'AnimeEmbed (Dub)',
+      'Anixo Sora',
+      'Anixo Sora (Dub)',
+      'Anixo Zexy',
+      'Anixo Zexy (Dub)',
+      'Anixo Poko',
+      'Anixo Poko (Dub)',
+      'MegaPlay',
+      'MegaPlay (Dub)'
+    ]);
+    if (mergedPrefs.preferredAnimeServer && removedAnimeServers.has(mergedPrefs.preferredAnimeServer)) {
+      mergedPrefs.preferredAnimeServer = '1337embed (AniList)';
+    }
+    if (mergedPrefs.preferredServer === '2Embed') {
+      mergedPrefs.preferredServer = '1337embed';
+    }
+    // One-time upgrade to zero-ad 1337embed default while keeping future manual picks intact.
+    if (!localStorage.getItem('metastream_default_1337_v1')) {
+      if (mergedPrefs.preferredServer === 'VidLink') mergedPrefs.preferredServer = '1337embed';
+      if (mergedPrefs.preferredAnimeServer === 'AniPM (AniList)') mergedPrefs.preferredAnimeServer = '1337embed (AniList)';
+      localStorage.setItem('metastream_default_1337_v1', '1');
     }
     cachedState = {
       displayName: typeof parsed.displayName === 'string' && parsed.displayName.trim() ? parsed.displayName.trim() : 'MetaStream Viewer',

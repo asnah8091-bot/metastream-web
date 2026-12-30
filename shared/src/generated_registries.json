@@ -141,6 +141,14 @@
   ],
   "streamServers": [
     {
+      "name": "1337embed",
+      "primaryDomain": "1337embed.wtf",
+      "fallbackDomains": ["1337embed.wtf"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/embed/movie/{id}"
+    },
+    {
       "name": "VidLink",
       "primaryDomain": "vidlink.pro",
       "fallbackDomains": ["vidlink.pro"],
@@ -204,17 +212,19 @@
       "supportsAnime": false,
       "requiresInWebViewPlayback": false,
       "template": "https://{domain}/movie/{id}"
-    },
-    {
-      "name": "2Embed",
-      "primaryDomain": "2embed.cc",
-      "fallbackDomains": ["2embed.skin"],
-      "supportsAnime": false,
-      "requiresInWebViewPlayback": false,
-      "template": "https://{domain}/embed/{id}"
     }
   ],
   "animeServers": [
+    {
+      "name": "1337embed (AniList)",
+      "primaryDomain": "1337embed.wtf",
+      "fallbackDomains": ["1337embed.wtf"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "isSub": true,
+      "isDub": false,
+      "template": "https://{domain}/embed/anime/{aniListId}/{ep}"
+    },
     {
       "name": "AniPM (AniList)",
       "primaryDomain": "ani.pm",
@@ -246,54 +256,14 @@
       "template": "https://{domain}/embed/anilist/{aniListId}/{ep}"
     },
     {
-      "name": "AnimeEmbed",
-      "primaryDomain": "www.animeembed.com",
-      "fallbackDomains": ["www.animeembed.com"],
+      "name": "1337embed (AniList) (Dub)",
+      "primaryDomain": "1337embed.wtf",
+      "fallbackDomains": ["1337embed.wtf"],
       "supportsAnime": true,
       "requiresInWebViewPlayback": false,
-      "isSub": true,
-      "isDub": false,
-      "template": "https://{domain}/embed?mal={malId}&ep={ep}&type=sub&server=1"
-    },
-    {
-      "name": "Anixo Sora",
-      "primaryDomain": "anixo.buzz",
-      "fallbackDomains": ["anixo.buzz"],
-      "supportsAnime": true,
-      "requiresInWebViewPlayback": false,
-      "isSub": true,
-      "isDub": false,
-      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=0&server=1"
-    },
-    {
-      "name": "Anixo Zexy",
-      "primaryDomain": "anixo.buzz",
-      "fallbackDomains": ["anixo.buzz"],
-      "supportsAnime": true,
-      "requiresInWebViewPlayback": false,
-      "isSub": true,
-      "isDub": false,
-      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=0&server=2"
-    },
-    {
-      "name": "Anixo Poko",
-      "primaryDomain": "anixo.buzz",
-      "fallbackDomains": ["anixo.buzz"],
-      "supportsAnime": true,
-      "requiresInWebViewPlayback": false,
-      "isSub": true,
-      "isDub": false,
-      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=0&server=3"
-    },
-    {
-      "name": "MegaPlay",
-      "primaryDomain": "megaplay.buzz",
-      "fallbackDomains": ["megaplay.buzz"],
-      "supportsAnime": true,
-      "requiresInWebViewPlayback": false,
-      "isSub": true,
-      "isDub": false,
-      "template": "https://{domain}/stream/s-2/{malId}/sub"
+      "isSub": false,
+      "isDub": true,
+      "template": "https://{domain}/embed/anime/{aniListId}/{ep}?audio=dub"
     },
     {
       "name": "AniPM (AniList) (Dub)",
@@ -324,56 +294,6 @@
       "isSub": false,
       "isDub": true,
       "template": "https://{domain}/embed/anilist/{aniListId}/{ep}?dub=1"
-    },
-    {
-      "name": "AnimeEmbed (Dub)",
-      "primaryDomain": "www.animeembed.com",
-      "fallbackDomains": ["www.animeembed.com"],
-      "supportsAnime": true,
-      "requiresInWebViewPlayback": false,
-      "isSub": false,
-      "isDub": true,
-      "template": "https://{domain}/embed?mal={malId}&ep={ep}&type=dub&server=1"
-    },
-    {
-      "name": "Anixo Sora (Dub)",
-      "primaryDomain": "anixo.buzz",
-      "fallbackDomains": ["anixo.buzz"],
-      "supportsAnime": true,
-      "requiresInWebViewPlayback": false,
-      "isSub": false,
-      "isDub": true,
-      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=1&server=1"
-    },
-    {
-      "name": "Anixo Zexy (Dub)",
-      "primaryDomain": "anixo.buzz",
-      "fallbackDomains": ["anixo.buzz"],
-      "supportsAnime": true,
-      "requiresInWebViewPlayback": false,
-      "isSub": false,
-      "isDub": true,
-      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=1&server=2"
-    },
-    {
-      "name": "Anixo Poko (Dub)",
-      "primaryDomain": "anixo.buzz",
-      "fallbackDomains": ["anixo.buzz"],
-      "supportsAnime": true,
-      "requiresInWebViewPlayback": false,
-      "isSub": false,
-      "isDub": true,
-      "template": "https://{domain}/embed?mal={malId}&ep={ep}&dub=1&server=3"
-    },
-    {
-      "name": "MegaPlay (Dub)",
-      "primaryDomain": "megaplay.buzz",
-      "fallbackDomains": ["megaplay.buzz"],
-      "supportsAnime": true,
-      "requiresInWebViewPlayback": false,
-      "isSub": false,
-      "isDub": true,
-      "template": "https://{domain}/stream/s-2/{malId}/dub"
     }
   ],
   "vivariumDefaultSources": [

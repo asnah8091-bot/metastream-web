@@ -351,6 +351,7 @@ export interface UserPreferencesState {
   subtitleEdgeStyle?: 'DEFAULT' | 'OUTLINE' | 'SHADOW' | 'BOLD' | 'NONE';
   profileAvatarId?: string;
   autoSkipIntro: boolean;
+  autoPlay?: boolean;
   autoPlayNext: boolean;
   adultFilter: boolean;
 }

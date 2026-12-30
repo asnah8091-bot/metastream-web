@@ -4,6 +4,7 @@ import {
   SUBTITLE_STYLE_PRESETS,
   VIDEO_ENHANCE_PRESETS,
   getServerCapabilityTag,
+  resolveEmbedSandbox,
   type AudioEnhancePresetId,
   type SubtitleTrack,
   type VideoEnhancePresetId
@@ -56,6 +57,7 @@ interface Props {
   userPinnedServer: boolean;
   playbackMode: 'direct' | 'embed';
   onSelectServer: (name: string, forceEmbed?: boolean) => void;
+  onSmartJump?: (kind: '4k' | 'language' | 'nopopups', label?: string) => void;
   onAudioApplied?: (mode: AudioEnhancePresetId) => void;
   sessionVideoEnhanceMode?: VideoEnhancePresetId | null;
   onSessionVideoEnhanceChange?: (mode: VideoEnhancePresetId) => void;
@@ -144,6 +146,7 @@ export function PlayerSettingsModal({
   userPinnedServer,
   playbackMode,
   onSelectServer,
+  onSmartJump,
   onAudioApplied,
   sessionVideoEnhanceMode,
   onSessionVideoEnhanceChange
@@ -253,6 +256,43 @@ export function PlayerSettingsModal({
                   </div>
                 )}
 
+                {!isAnime && onSmartJump && (
+                  <div
+                    className="surface-card"
+                    style={{
+                      padding: '10px 12px',
+                      borderColor: 'rgba(25, 198, 230, 0.24)'
+                    }}
+                  >
+                    <div style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.06em', marginBottom: 7 }}>
+                      TRY QUALITY / AUDIO (WITH BACK BUTTON)
+                    </div>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <button type="button" className="pill-btn" style={{ minHeight: 34, fontSize: '0.74rem', padding: '4px 10px' }} onClick={() => onSmartJump('4k', '4K')}>
+                        4K (Vivarium)
+                      </button>
+                      <button type="button" className="pill-btn" style={{ minHeight: 34, fontSize: '0.74rem', padding: '4px 10px' }} onClick={() => onSmartJump('language', 'Hindi')}>
+                        Hindi
+                      </button>
+                      <button type="button" className="pill-btn" style={{ minHeight: 34, fontSize: '0.74rem', padding: '4px 10px' }} onClick={() => onSmartJump('language', 'Tamil')}>
+                        Tamil
+                      </button>
+                      <button type="button" className="pill-btn" style={{ minHeight: 34, fontSize: '0.74rem', padding: '4px 10px' }} onClick={() => onSmartJump('language', 'Telugu')}>
+                        Telugu
+                      </button>
+                      <button type="button" className="pill-btn" style={{ minHeight: 34, fontSize: '0.74rem', padding: '4px 10px' }} onClick={() => onSmartJump('language', '16 languages')}>
+                        More Languages
+                      </button>
+                      <button type="button" className="pill-btn" style={{ minHeight: 34, fontSize: '0.74rem', padding: '4px 10px' }} onClick={() => onSmartJump('nopopups', 'No Ads')}>
+                        No Ads (1337embed)
+                      </button>
+                    </div>
+                    <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: 6 }}>
+                      Jumps to the best matching server. If it is missing inside the player, tap Back in the bottom bar.
+                    </div>
+                  </div>
+                )}
+
                 <button
                   className={`surface-card drawer-option-card ${!userPinnedServer ? 'is-selected' : ''}`}
                   onClick={() => onSelectServer('', false)}
@@ -282,6 +322,8 @@ export function PlayerSettingsModal({
                       const isManualSelected = userPinnedServer && isCurrentHost;
                       const isAutoCurrent = !userPinnedServer && isCurrentHost;
                       const capTag = getServerCapabilityTag(srv.name, srv.primaryDomain, isAnime);
+                      const popupsBlocked = Boolean(resolveEmbedSandbox(srv.embedUrl));
+                      const isZeroAd = srv.primaryDomain.toLowerCase().includes('1337embed.wtf');
                       return (
                         <button
                           key={srv.name}
@@ -297,13 +339,41 @@ export function PlayerSettingsModal({
                               <span style={{ fontSize: '0.62rem', fontWeight: 800, color: 'var(--accent-cyan)', letterSpacing: '0.04em' }}>AUTO</span>
                             ) : null}
                           </div>
-                          <span className="badge badge-upcoming" style={{ marginTop: 6 }}>
-                            {capTag}
-                          </span>
+                          <div style={{ display: 'flex', gap: 5, flexWrap: 'wrap', marginTop: 6 }}>
+                            <span className="badge badge-upcoming">{capTag}</span>
+                            <span
+                              className="badge"
+                              style={{
+                                background: popupsBlocked ? 'rgba(25, 198, 230, 0.14)' : 'rgba(255, 255, 255, 0.06)',
+                                color: popupsBlocked ? 'var(--accent-cyan)' : 'var(--text-muted)',
+                                border: popupsBlocked ? '1px solid rgba(25, 198, 230, 0.35)' : '1px solid rgba(255, 255, 255, 0.12)'
+                              }}
+                            >
+                              {isZeroAd ? 'No Ads' : popupsBlocked ? 'No Popups' : 'May Show Ad'}
+                            </span>
+                          </div>
                         </button>
                       );
                     })}
                   </div>
+                </div>
+
+                <div
+                  className="surface-card"
+                  style={{
+                    padding: '10px 12px',
+                    fontSize: '0.78rem',
+                    color: 'var(--text-muted)',
+                    lineHeight: 1.45,
+                    borderColor: 'rgba(255, 255, 255, 0.14)'
+                  }}
+                >
+                  <strong style={{ color: 'var(--text-primary)', fontSize: '0.74rem', letterSpacing: '0.05em', display: 'block', marginBottom: 4 }}>
+                    WHY SOME SERVERS SHOW POPUP ADS
+                  </strong>
+                  <span>
+                    Browsers block websites from stopping ads inside another site&apos;s video frame, and free hosts like AniPM (1 popup tab every 5 min), VidLink, VidSrc SU, VidRift, and KeepFast refuse to play if sandboxed. To avoid popup tabs on Web, pick a No Popups server (Movies/TV), use Brave or uBlock Origin Lite, or watch in the MetaStream Android app.
+                  </span>
                 </div>
 
                 {['vivarium', 'keepfast', 'vidsrc', 'vidy'].some((k) => activeServerName.toLowerCase().includes(k)) && (
@@ -401,7 +471,7 @@ export function PlayerSettingsModal({
                 <div>
                   <div style={{ fontSize: '0.82rem', color: 'var(--text-muted)', marginBottom: 6 }}>Playback Speed &amp; Screen Fit</div>
                   <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    {[0.5, 0.75, 1, 1.25, 1.5, 2].map((spd) => (
+                    {[0.25, 0.5, 0.75, 1, 1.25, 1.5, 1.75, 2].map((spd) => (
                       <button key={spd} className={`pill-btn ${playbackSpeed === spd ? 'active' : ''}`} style={{ padding: '4px 10px', fontSize: '0.78rem' }} onClick={() => onSelectSpeed(spd)}>
                         {spd}x
                       </button>

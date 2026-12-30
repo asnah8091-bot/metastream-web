@@ -201,14 +201,16 @@ describe('shared registries and media helpers parity', () => {
   });
 
   it('applies popup-blocking sandbox only to verified sandbox-compatible hosts', () => {
+    expect(resolveEmbedSandbox('https://1337embed.wtf/embed/movie/550')).toBe(POPUP_BLOCKING_SANDBOX);
     expect(resolveEmbedSandbox('https://vidsrc.pm/embed/movie/550')).toBe(POPUP_BLOCKING_SANDBOX);
     expect(resolveEmbedSandbox('https://player.smashystream.com/movie/550')).toBe(POPUP_BLOCKING_SANDBOX);
-    expect(resolveEmbedSandbox('https://2embed.cc/embed/550')).toBe(POPUP_BLOCKING_SANDBOX);
     expect(POPUP_BLOCKING_SANDBOX).not.toContain('allow-popups');
+    expect(resolveEmbedSandbox('https://2embed.cc/embed/550')).toBeUndefined();
     expect(resolveEmbedSandbox('https://vidlink.pro/movie/550')).toBeUndefined();
     expect(resolveEmbedSandbox('https://vidsrc.su/embed/movie/550')).toBeUndefined();
     expect(resolveEmbedSandbox('https://anixo.buzz/embed?mal=52991&ep=1&dub=0&server=1')).toBeUndefined();
     expect(resolveEmbedSandbox('https://embed.vidrift.net/embed/movie/550')).toBeUndefined();
     expect(resolveEmbedSandbox('https://keepfast.st/embed/movie/550')).toBeUndefined();
+    expect(resolveEmbedSandbox('https://ani.pm/embed/ani/154587/1/sub')).toBeUndefined();
   });
 });

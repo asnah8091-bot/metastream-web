@@ -53,7 +53,9 @@ export function createStreamRouter(): Router {
         ep: urlEpisode
       });
       if (!isAnime && mediaType === 'TV') {
-        if (srv.primaryDomain.includes('vivarium.st')) {
+        if (srv.primaryDomain.includes('1337embed.wtf')) {
+          url = `https://${srv.primaryDomain}/embed/series/${tmdbId}/${urlSeason}/${urlEpisode}`;
+        } else if (srv.primaryDomain.includes('vivarium.st')) {
           url = `https://${srv.primaryDomain}/embed/tmdb-tv-${tmdbId}/${urlSeason}/${urlEpisode}`;
         } else if (srv.primaryDomain.includes('vidlink.pro') || srv.primaryDomain.includes('smashystream')) {
           url = `https://${srv.primaryDomain}/tv/${tmdbId}/${urlSeason}/${urlEpisode}`;
@@ -71,7 +73,11 @@ export function createStreamRouter(): Router {
       };
     });
 
-    const autoEligibleServers = availableServers.filter((s) => !isManualOnlyServer(s));
+    const autoEligibleServers = availableServers.filter((s) => {
+      if (isManualOnlyServer(s)) return false;
+      if (isAnime && s.primaryDomain.includes('1337embed.wtf') && aniListId <= 0) return false;
+      return true;
+    });
     const autoPool = autoEligibleServers.length > 0 ? autoEligibleServers : availableServers;
     const trackFallback = isAnime
       ? autoPool.find((s) => Boolean(s.isDub) === isDub) ?? autoPool[0]

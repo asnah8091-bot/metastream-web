@@ -403,12 +403,11 @@ export function isManualOnlyServer(
 }
 
 const SANDBOX_SAFE_HOSTS = [
+  '1337embed.wtf',
   'vidsrc.pm',
   'vidprime.top',
   'smashystream.com',
-  'anyembed.xyz',
-  '2embed.cc',
-  '2embed.skin'
+  'anyembed.xyz'
 ];
 
 export const POPUP_BLOCKING_SANDBOX =
@@ -437,6 +436,7 @@ export function getServerCapabilityTag(
   if (isAnime) {
     return lowerName.includes('(dub)') ? 'Dub' : 'Japanese';
   }
+  if (domain.includes('1337embed.wtf')) return 'No Ads · HD';
   if (domain.includes('vidsrc') || lowerName.includes('multi')) return 'Multi-Audio';
   if (domain.includes('vidlink')) return 'Fast DASH';
   if (domain.includes('vidplay')) return 'Fast HLS';
