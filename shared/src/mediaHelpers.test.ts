@@ -18,6 +18,7 @@ import {
   dedupeWatchHistoryEntries,
   isManualOnlyServer,
   buildServerUrl,
+  filterAnimeServersForDub,
   resolveEmbedSandbox,
   POPUP_BLOCKING_SANDBOX
 } from './mediaHelpers.js';
@@ -212,5 +213,30 @@ describe('shared registries and media helpers parity', () => {
     expect(resolveEmbedSandbox('https://embed.vidrift.net/embed/movie/550')).toBeUndefined();
     expect(resolveEmbedSandbox('https://keepfast.st/embed/movie/550')).toBeUndefined();
     expect(resolveEmbedSandbox('https://ani.pm/embed/ani/154587/1/sub')).toBeUndefined();
+  });
+
+  it('hides Dub anime servers only when hasDub is confirmed false', () => {
+    const sample = [
+      { name: '1337embed (AniList)', isDub: false },
+      { name: 'AniPM (AniList)', isDub: false },
+      { name: '1337embed (AniList) (Dub)', isDub: true },
+      { name: 'AniPM (AniList) (Dub)', isDub: true }
+    ];
+    expect(filterAnimeServersForDub(sample, true, true, false).map((s) => s.name)).toEqual([
+      '1337embed (AniList)',
+      'AniPM (AniList)'
+    ]);
+    expect(filterAnimeServersForDub(sample, true, false, false).map((s) => s.name)).toEqual([
+      '1337embed (AniList)',
+      'AniPM (AniList)'
+    ]);
+    expect(filterAnimeServersForDub(sample, true, true, null).map((s) => s.name)).toEqual([
+      '1337embed (AniList) (Dub)',
+      'AniPM (AniList) (Dub)'
+    ]);
+    expect(filterAnimeServersForDub(sample, true, true, true).map((s) => s.name)).toEqual([
+      '1337embed (AniList) (Dub)',
+      'AniPM (AniList) (Dub)'
+    ]);
   });
 });

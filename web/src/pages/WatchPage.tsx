@@ -5,6 +5,7 @@ import {
   AUDIO_ENHANCE_PRESETS,
   SUBTITLE_STYLE_PRESETS,
   VIDEO_ENHANCE_PRESETS,
+  filterAnimeServersForDub,
   isManualOnlyServer,
   resolveEmbedSandbox,
   type MediaDetails,
@@ -78,6 +79,7 @@ export function WatchPage() {
   const [detailsSettled, setDetailsSettled] = useState(Boolean(navState?.details));
   const [resolution, setResolution] = useState<StreamResolutionResponse | null>(null);
   const [isDub, setIsDub] = useState(false);
+  const [animeHasDub, setAnimeHasDub] = useState<boolean | null>(null);
   const [selectedServer, setSelectedServer] = useState('');
   const [autoRouteOverride, setAutoRouteOverride] = useState(false);
   const [forceEmbed, setForceEmbed] = useState(true);
@@ -138,11 +140,14 @@ export function WatchPage() {
   const isAniListRoute = type.toLowerCase() === 'anilist';
   const isAnime = isAniListRoute || String(media?.mediaType || type).toUpperCase() === 'ANIME';
   const isSeries = isAniListRoute || String(media?.mediaType || type).toUpperCase() !== 'MOVIE';
+  const effectiveIsDub = isAnime && animeHasDub === false ? false : isDub;
   const savedPreferredServer = isAnime ? prefs.preferredAnimeServer : prefs.preferredServer;
   const safePreferredServer = isManualOnlyServer({ name: savedPreferredServer }) ? '' : savedPreferredServer;
   const effectiveServer = selectedServer || (!autoRouteOverride ? safePreferredServer : '');
   const isManualServerPinned = Boolean(selectedServer) && !autoRouteOverride;
   const activeSeasonMeta = (details?.seasons ?? []).find((s) => s.seasonNumber === season);
+  const targetAniListIdForAvail = activeSeasonMeta?.aniListId || media?.aniListId || (isAniListRoute ? numericId : 0) || resolution?.aniListId || 0;
+  const targetMalIdForAvail = activeSeasonMeta?.malId || media?.malId || resolution?.malId || 0;
   const timelineBadge = (() => {
     if (!isSeries) return '';
     const short = activeSeasonMeta?.shortLabel || `Season ${season}`;
@@ -181,6 +186,41 @@ export function WatchPage() {
   }, [type, numericId, media, details, isAniListRoute]);
 
   useEffect(() => {
+    if (!isAnime || targetAniListIdForAvail <= 0) {
+      setAnimeHasDub(null);
+      return;
+    }
+    let cancelled = false;
+    setAnimeHasDub(null);
+    const controller = new AbortController();
+    apiClient
+      .getAnimeAvailability(
+        {
+          aniListId: targetAniListIdForAvail,
+          malId: targetMalIdForAvail,
+          episode,
+          isUpcoming: Boolean(activeSeasonMeta?.isUpcoming)
+        },
+        controller.signal
+      )
+      .then((res) => {
+        if (cancelled) return;
+        setAnimeHasDub(res.hasDub);
+        if (res.hasDub === false) {
+          setIsDub(false);
+          setSelectedServer((prev) => (prev.toLowerCase().includes('(dub)') ? '' : prev));
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setAnimeHasDub(null);
+      });
+    return () => {
+      cancelled = true;
+      controller.abort();
+    };
+  }, [isAnime, targetAniListIdForAvail, targetMalIdForAvail, episode, activeSeasonMeta?.isUpcoming]);
+
+  useEffect(() => {
     let cancelled = false;
     setLoading(true);
     setErrorMsg(null);
@@ -216,7 +256,7 @@ export function WatchPage() {
           malId: activeSeasonMeta?.malId || media?.malId,
           aniListId: activeSeasonMeta?.aniListId || media?.aniListId || (isAniListRoute ? numericId : undefined),
           server: effectiveServer || undefined,
-          dub: isDub,
+          dub: effectiveIsDub,
           mode: forceEmbed ? 'embed' : 'auto'
         },
         controller.signal
@@ -249,7 +289,7 @@ export function WatchPage() {
       cancelled = true;
       controller.abort();
     };
-  }, [numericId, type, isAniListRoute, isAnime, media?.title, media?.malId, media?.aniListId, details, detailsSettled, activeSeasonMeta?.malId, activeSeasonMeta?.aniListId, activeSeasonMeta?.entryTitle, activeSeasonMeta?.tmdbSeasonNumber, activeSeasonMeta?.tmdbEpisodeStart, season, episode, effectiveServer, isDub, forceEmbed]);
+  }, [numericId, type, isAniListRoute, isAnime, media?.title, media?.malId, media?.aniListId, details, detailsSettled, activeSeasonMeta?.malId, activeSeasonMeta?.aniListId, activeSeasonMeta?.entryTitle, activeSeasonMeta?.tmdbSeasonNumber, activeSeasonMeta?.tmdbEpisodeStart, season, episode, effectiveServer, effectiveIsDub, forceEmbed]);
 
   useEffect(() => {
     if (!media || !resolution || resolution.mode !== 'embed' || !isSafeHttpsEmbedUrl(resolution.embedUrl)) return;
@@ -338,6 +378,7 @@ export function WatchPage() {
     if (isHlsSource && Hls.isSupported()) {
       const hls = new Hls({
         enableWorker: true,
+        capLevelToPlayerSize: false,
         maxBufferLength: 30,
         maxMaxBufferLength: 90,
         backBufferLength: 30,
@@ -359,6 +400,19 @@ export function WatchPage() {
           label: lvl.height ? `${lvl.height}p` : `Level ${idx + 1}`
         }));
         setQualities(opts);
+        if (data.levels.length > 0) {
+          let bestIdx = 0;
+          let bestH = 0;
+          data.levels.forEach((lvl, idx) => {
+            const h = lvl.height || 0;
+            if (h >= bestH) {
+              bestH = h;
+              bestIdx = idx;
+            }
+          });
+          hls.startLevel = bestIdx;
+          hls.nextLoadLevel = bestIdx;
+        }
         const aTracks = (hls.audioTracks || []).map((t, idx) => ({
           index: idx,
           label: t.name || t.lang || `Audio ${idx + 1}`
@@ -940,8 +994,8 @@ export function WatchPage() {
   const activeSubPreset = SUBTITLE_STYLE_PRESETS.find((s) => s.id === prefs.subtitlePresetId) ?? SUBTITLE_STYLE_PRESETS[0]!;
   const safeEmbed = isSafeHttpsEmbedUrl(resolution?.embedUrl);
   const visibleQuickServers = useMemo(
-    () => (resolution?.availableServers ?? []).filter((srv) => !isAnime || Boolean(srv.isDub) === isDub),
-    [resolution?.availableServers, isAnime, isDub]
+    () => filterAnimeServersForDub(resolution?.availableServers ?? [], isAnime, effectiveIsDub, animeHasDub),
+    [resolution?.availableServers, isAnime, effectiveIsDub, animeHasDub]
   );
   const autoSelectableServers = useMemo(
     () => visibleQuickServers.filter((srv) => !isManualOnlyServer(srv)),
@@ -963,7 +1017,7 @@ export function WatchPage() {
   ]), [autoSelectableServers, resolution?.serverName, isActiveManualOnly]);
   const stageBackdrop = media?.backdropUrl || media?.posterUrl || '';
 
-  const titleCooldownKey = `${isAnime ? 'anime' : type}:${numericId}:s${season}e${episode}:${isDub ? 'dub' : 'sub'}`;
+  const titleCooldownKey = `${isAnime ? 'anime' : type}:${numericId}:s${season}e${episode}:${effectiveIsDub ? 'dub' : 'sub'}`;
 
   const advanceToNextServer = (reason: string) => {
     const activeName = resolution?.serverName || effectiveServer;
@@ -1020,7 +1074,7 @@ export function WatchPage() {
     setPreviousServerName('');
     setShowNextServerHint(false);
     embedConfirmedRef.current = false;
-  }, [numericId, type, season, episode, isDub]);
+  }, [numericId, type, season, episode, effectiveIsDub]);
 
   useEffect(() => {
     if (loading || errorMsg || activeDirectUrl || !safeEmbed) {
@@ -1890,8 +1944,10 @@ export function WatchPage() {
         initialTab={settingsTab}
         onClose={() => setSettingsOpen(false)}
         isAnime={isAnime}
-        isDub={isDub}
+        isDub={effectiveIsDub}
+        hasDub={animeHasDub}
         onToggleDub={(dub) => {
+          if (dub && animeHasDub === false) return;
           setIsDub(dub);
           setSelectedServer('');
           setAutoRouteOverride(true);

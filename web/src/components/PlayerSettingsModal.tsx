@@ -3,6 +3,7 @@ import {
   AUDIO_ENHANCE_PRESETS,
   SUBTITLE_STYLE_PRESETS,
   VIDEO_ENHANCE_PRESETS,
+  filterAnimeServersForDub,
   getServerCapabilityTag,
   resolveEmbedSandbox,
   type AudioEnhancePresetId,
@@ -29,6 +30,7 @@ interface Props {
   onClose: () => void;
   isAnime: boolean;
   isDub: boolean;
+  hasDub?: boolean | null;
   onToggleDub: (dub: boolean) => void;
   qualities: QualityOption[];
   activeQualityIndex: number;
@@ -125,6 +127,7 @@ export function PlayerSettingsModal({
   onClose,
   isAnime,
   isDub,
+  hasDub = null,
   onToggleDub,
   qualities,
   activeQualityIndex,
@@ -171,7 +174,9 @@ export function PlayerSettingsModal({
 
   const activeEnhanceMode = sessionVideoEnhanceMode ?? prefs.videoEnhanceMode;
   const activeVideoPreset = VIDEO_ENHANCE_PRESETS.find((v) => v.id === activeEnhanceMode) ?? VIDEO_ENHANCE_PRESETS[0]!;
-  const visibleServers = servers.filter((srv) => !isAnime || Boolean(srv.isDub) === isDub);
+  const dubUnavailable = isAnime && hasDub === false;
+  const effectiveIsDub = dubUnavailable ? false : isDub;
+  const visibleServers = filterAnimeServersForDub(servers, isAnime, effectiveIsDub, hasDub);
   const currentAudioBadge = AUDIO_ENHANCE_PRESETS.find((a) => a.id === prefs.audioEnhanceMode)?.badge;
   const isDirectMode = playbackMode !== 'embed';
   const showSidebar = true;
@@ -246,13 +251,19 @@ export function PlayerSettingsModal({
                 </div>
 
                 {isAnime && (
-                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                    <button className={`pill-btn ${!isDub ? 'active' : ''}`} style={{ minHeight: 40 }} onClick={() => onToggleDub(false)}>
+                  <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center' }}>
+                    <button className={`pill-btn ${!effectiveIsDub ? 'active' : ''}`} style={{ minHeight: 40 }} onClick={() => onToggleDub(false)}>
                       Subtitled (Japanese)
                     </button>
-                    <button className={`pill-btn ${isDub ? 'active' : ''}`} style={{ minHeight: 40 }} onClick={() => onToggleDub(true)}>
-                      Dubbed (English)
-                    </button>
+                    {dubUnavailable ? (
+                      <span className="badge badge-upcoming" style={{ padding: '6px 10px', fontSize: '0.72rem' }}>
+                        Sub only
+                      </span>
+                    ) : (
+                      <button className={`pill-btn ${effectiveIsDub ? 'active' : ''}`} style={{ minHeight: 40 }} onClick={() => onToggleDub(true)}>
+                        Dubbed (English)
+                      </button>
+                    )}
                   </div>
                 )}
 
@@ -556,26 +567,28 @@ export function PlayerSettingsModal({
                             padding: '10px 12px',
                             display: 'flex',
                             justifyContent: 'space-between',
-                            borderColor: !isDub ? 'var(--accent-cyan)' : 'var(--stroke-subtle)'
+                            borderColor: !effectiveIsDub ? 'var(--accent-cyan)' : 'var(--stroke-subtle)'
                           }}
                           onClick={() => onToggleDub(false)}
                         >
                           <span>Japanese</span>
                           <span className="badge badge-upcoming">SUB</span>
                         </button>
-                        <button
-                          className="surface-card"
-                          style={{
-                            padding: '10px 12px',
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            borderColor: isDub ? 'var(--accent-cyan)' : 'var(--stroke-subtle)'
-                          }}
-                          onClick={() => onToggleDub(true)}
-                        >
-                          <span>English</span>
-                          <span className="badge badge-upcoming">DUB</span>
-                        </button>
+                        {!dubUnavailable && (
+                          <button
+                            className="surface-card"
+                            style={{
+                              padding: '10px 12px',
+                              display: 'flex',
+                              justifyContent: 'space-between',
+                              borderColor: effectiveIsDub ? 'var(--accent-cyan)' : 'var(--stroke-subtle)'
+                            }}
+                            onClick={() => onToggleDub(true)}
+                          >
+                            <span>English</span>
+                            <span className="badge badge-upcoming">DUB</span>
+                          </button>
+                        )}
                       </>
                     )}
                     {audioTracks.map((trk) => (
@@ -609,6 +622,26 @@ export function PlayerSettingsModal({
                       : 'Search online subtitles (download .VTT; embedded iframes block direct caption injection)'}
                   </div>
                 </div>
+
+                {!isDirectMode && isAnime && activeServerName.toLowerCase().includes('1337embed') && (
+                  <div
+                    className="surface-card"
+                    style={{
+                      padding: '10px 12px',
+                      fontSize: '0.78rem',
+                      color: 'var(--text-muted)',
+                      lineHeight: 1.45,
+                      borderColor: 'rgba(25, 198, 230, 0.28)'
+                    }}
+                  >
+                    <strong style={{ color: 'var(--accent-cyan)', fontSize: '0.74rem', letterSpacing: '0.05em', display: 'block', marginBottom: 4 }}>
+                      1337EMBED SUBTITLES TIP
+                    </strong>
+                    <span>
+                      English subtitles start on inside 1337embed (tap Subtitles / CC in the bottom player controls if hidden). Some episodes have no spoken dialogue for the first 45-60 seconds. If subtitles look faint or missing, switch to AniPM (AniList) in Sources.
+                    </span>
+                  </div>
+                )}
 
                 {onSearchOnlineSubtitles && (
                   <div className="surface-card" style={{ padding: 12, display: 'flex', flexDirection: 'column', gap: 10 }}>

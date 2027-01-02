@@ -149,6 +149,47 @@
       "template": "https://{domain}/embed/movie/{id}"
     },
     {
+      "name": "VidSrc PM",
+      "primaryDomain": "vidsrc.pm",
+      "fallbackDomains": ["vidsrc.net"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/embed/movie/{id}"
+    },
+    {
+      "name": "SmashyStream",
+      "primaryDomain": "player.smashystream.com",
+      "fallbackDomains": ["embed.smashystream.com"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/movie/{id}"
+    },
+    {
+      "name": "VidRift",
+      "primaryDomain": "embed.vidrift.net",
+      "fallbackDomains": ["embed.vidrift.net", "embed.vidrift.in"],
+      "supportsAnime": true,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/embed/movie/{id}"
+    },
+    {
+      "name": "KeepFast",
+      "primaryDomain": "keepfast.st",
+      "fallbackDomains": ["keepfast.st"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": false,
+      "template": "https://{domain}/embed/movie/{id}"
+    },
+    {
+      "name": "Vivarium",
+      "primaryDomain": "vivarium.st",
+      "fallbackDomains": ["vivarium.st"],
+      "supportsAnime": false,
+      "requiresInWebViewPlayback": true,
+      "manualOnly": true,
+      "template": "https://{domain}/embed/tmdb-movie-{id}"
+    },
+    {
       "name": "VidLink",
       "primaryDomain": "vidlink.pro",
       "fallbackDomains": ["vidlink.pro"],
@@ -171,47 +212,6 @@
       "supportsAnime": false,
       "requiresInWebViewPlayback": false,
       "template": "https://{domain}/embed/movie/{id}"
-    },
-    {
-      "name": "Vivarium",
-      "primaryDomain": "vivarium.st",
-      "fallbackDomains": ["vivarium.st"],
-      "supportsAnime": false,
-      "requiresInWebViewPlayback": true,
-      "manualOnly": true,
-      "template": "https://{domain}/embed/tmdb-movie-{id}"
-    },
-    {
-      "name": "VidRift",
-      "primaryDomain": "embed.vidrift.net",
-      "fallbackDomains": ["embed.vidrift.net", "embed.vidrift.in"],
-      "supportsAnime": true,
-      "requiresInWebViewPlayback": false,
-      "template": "https://{domain}/embed/movie/{id}"
-    },
-    {
-      "name": "KeepFast",
-      "primaryDomain": "keepfast.st",
-      "fallbackDomains": ["keepfast.st"],
-      "supportsAnime": false,
-      "requiresInWebViewPlayback": false,
-      "template": "https://{domain}/embed/movie/{id}"
-    },
-    {
-      "name": "VidSrc PM",
-      "primaryDomain": "vidsrc.pm",
-      "fallbackDomains": ["vidsrc.net"],
-      "supportsAnime": false,
-      "requiresInWebViewPlayback": false,
-      "template": "https://{domain}/embed/movie/{id}"
-    },
-    {
-      "name": "SmashyStream",
-      "primaryDomain": "player.smashystream.com",
-      "fallbackDomains": ["embed.smashystream.com"],
-      "supportsAnime": false,
-      "requiresInWebViewPlayback": false,
-      "template": "https://{domain}/movie/{id}"
     }
   ],
   "animeServers": [

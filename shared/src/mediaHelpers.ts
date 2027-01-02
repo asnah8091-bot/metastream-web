@@ -426,6 +426,20 @@ export function resolveEmbedSandbox(embedUrl: string | undefined): string | unde
     : undefined;
 }
 
+export function filterAnimeServersForDub<T extends { isDub?: boolean }>(
+  servers: T[],
+  isAnime: boolean,
+  isDub: boolean,
+  hasDub: boolean | null | undefined
+): T[] {
+  if (!isAnime) return servers;
+  const effectiveDub = hasDub === false ? false : isDub;
+  return servers.filter((srv) => {
+    if (hasDub === false && srv.isDub) return false;
+    return Boolean(srv.isDub) === effectiveDub;
+  });
+}
+
 export function getServerCapabilityTag(
   name: string,
   primaryDomain: string,
